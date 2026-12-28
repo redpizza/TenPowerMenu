@@ -14,6 +14,7 @@ public final class Menu extends Activity {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
         }
         overridePendingTransition(0, 0);
+        SystemBars.apply(getWindow());
         panel = new Panel(this, () -> {
             finish();
             overridePendingTransition(0, 0);

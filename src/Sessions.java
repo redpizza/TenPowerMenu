@@ -15,6 +15,8 @@ public final class Sessions extends VoiceInteractionSessionService {
             @Override public void onShow(Bundle args, int flags) {
                 super.onShow(args, flags);
                 Window window = getWindow().getWindow();
+                // onShow runs before the session window becomes visible.
+                if (panel == null) SystemBars.apply(window);
                 window.setWindowAnimations(0);
                 window.setBackgroundDrawableResource(android.R.color.transparent);
                 window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);

@@ -67,6 +67,10 @@ public final class Options extends Activity {
         link("アシスタントの設定", Settings.ACTION_VOICE_INPUT_SETTINGS);
         note("電源メニューとスクリーンショットには、ユーザー補助で TenPowerMenu を有効にしてください。", false);
         link("ユーザー補助の設定", Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        note("画面表示", true);
+        toggle("メニュー表示中は両方のバーを隠す", prefs.hideBars())
+                .setOnCheckedChangeListener((button, on) -> prefs.hideBars(on));
+        note("通常は呼び出し前の表示状態に合わせます。ゲーム中にステータスバーやナビゲーションバーが出る場合はオンにしてください。", false);
         note("電源操作", true);
         Switch root = toggle(checking ? "Root 権限を確認中…" : "Root 権限を使う", prefs.root());
         root.setEnabled(!checking);
