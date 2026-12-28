@@ -4,6 +4,7 @@ import android.app.KeyguardManager;
 import android.content.*;
 import android.content.res.*;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.drawable.*;
 import android.hardware.display.DisplayManager;
 import android.os.*;
@@ -57,13 +58,13 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
             if (strip != null) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) strip.getLayoutParams();
                 int edge = geometry.edge;
-                int top = insets.getSystemWindowInsetTop();
-                if (wide) {
-                    DisplayCutout cutout = insets.getDisplayCutout();
-                    top = cutout == null ? 0 : cutout.getSafeInsetTop();
-                }
-                lp.setMargins(edge + insets.getSystemWindowInsetLeft(), edge + top,
-                        edge + insets.getSystemWindowInsetRight(), edge + insets.getSystemWindowInsetBottom());
+                // Keep the full-screen shade untouched. Bar and cutout insets can overlap.
+                DisplayCutout cutout = insets.getDisplayCutout();
+                Insets safe = cutout == null ? Insets.NONE : Insets.of(cutout.getSafeInsetLeft(),
+                        cutout.getSafeInsetTop(), cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
+                Insets margins = Insets.max(insets.getSystemWindowInsets(), safe);
+                lp.setMargins(edge + margins.left, edge + (wide ? safe.top : margins.top),
+                        edge + margins.right, edge + margins.bottom);
                 strip.setLayoutParams(lp);
             }
             return insets;

@@ -35,7 +35,12 @@ final class SystemBars {
         window.setStatusBarContrastEnforced(false);
         window.setNavigationBarContrastEnforced(false);
 
+        // With both bars hidden, this window itself draws the shade instead of MenuHost's
+        // attached panel. It must extend across the cutout strip as well.
+        WindowManager.LayoutParams attrs = window.getAttributes();
         if (Build.VERSION.SDK_INT < 30) {
+            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(attrs);
             int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             int flags = decor.getSystemUiVisibility() & ~light;
             int mode = decor.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -64,7 +69,7 @@ final class SystemBars {
         // window's appearance separately for each bar. MenuHost draws across both.
         int visible = (status | navigation) & ~hidden;
         window.setDecorFitsSystemWindows(false);
-        WindowManager.LayoutParams attrs = window.getAttributes();
+        attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         attrs.setFitInsetsTypes(visible);
         attrs.setFitInsetsSides(WindowInsets.Side.all());
         window.setAttributes(attrs);
