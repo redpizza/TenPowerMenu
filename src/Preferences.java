@@ -32,7 +32,7 @@ final class Preferences {
     void hideBars(boolean on) { prefs.edit().putBoolean("hideBars", on).apply(); }
     boolean keepOpenAfterTorch() { return prefs.getBoolean("keepOpenAfterTorch", false); }
     void keepOpenAfterTorch(boolean on) { prefs.edit().putBoolean("keepOpenAfterTorch", on).apply(); }
-    boolean enabled(Item item) { return prefs.getBoolean(item.name(), true); }
+    boolean enabled(Item item) { return prefs.getBoolean(item.name(), item.defaultEnabled()); }
     void enable(Item item, boolean on) { prefs.edit().putBoolean(item.name(), on).apply(); }
     List<Item> items(boolean reverse) {
         return Item.visible(root(), flash, reverse, this::enabled);

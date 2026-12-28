@@ -1,4 +1,4 @@
-# TenPowerMenu 0.3.9
+# TenPowerMenu 0.3.10
 
 Android 10 以降向けの試作版。ランチャーにはアイコンを表示しません。デジタル アシスタントから呼び出し、背景のタップか戻る操作で閉じます。背景を長押しすると設定が開きます。
 
@@ -34,6 +34,7 @@ Android 11 以降では、表示直前のステータスバーとナビゲーシ
 - 消灯中は「ライト」、点灯中は斜線入りのアイコンと「ライトを消す」を表示します。初期設定ではボタンの表示を保ったまま閉じ、次に開いたときに点灯状態を反映します。「ライト操作後もメニューを開いたままにする」をオンにすると、点灯・消灯に合わせてラベルとアイコンがすぐに変わり、続けて操作できます。カメラ使用中などは動作しない場合があります。
 - 緊急通報は Google の緊急情報サービス、Android 標準の緊急ダイヤルの順に起動を試みます。どちらも起動できない場合は通常の電話ダイヤルを開きます。番号の指定や自動発信は行いません。
 - Root 権限を使う場合は設定で明示的にオンにします。su で UID 0 を確認すると、電源メニューの代わりに「電源を切る」「再起動」を個別に設定できます。許可を取り消した場合は設定もオフにしてください。
+- Root 使用時は「表示するボタン」から「バグレポート」を追加できます。初期値は非表示で、端末の開発者向けオプションとは独立しています。ロック解除後、タップで通常のレポート（インタラクティブ）、長押しで完全なレポートの作成を Android に要求します。電源操作の確認設定は適用されません。端末のログなどが含まれるため、共有先にご注意ください。TenPowerMenu はレポートを読み取ったり送信したりしません。
 - Root 使用時は「電源操作の前に確認する」が初期設定でオンです。オフにすると「電源を切る」「再起動」はタップだけで実行します。再起動の長押しでは、セーフモードとブートローダーの選択画面が開き、選んだ時点で実行します。どちらの設定でも端末のロック解除が必要です。端末標準の電源メニューには影響しません。
 - ブートローダーから通常起動に戻るには端末側での操作が必要です。セーフモードは内部 API のため機種依存です。失敗時に別の再起動方法へ切り替える処理はありません。
 
@@ -45,4 +46,4 @@ JDK 21 と PowerShell 7 を使用。環境変数 `ANDROID_HOME` に Android SDK 
 
 [AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_grid_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。Pixel 4a（Android 10、440dpi）の縦画面で、上余白 330px ＋ 切り欠き 136px ＋ 枠の上マージン 22px で純正画像と同じ上端 488px を確認しました。寸法は values-sw320dp、values-sw392dp、values-sw410dp の定義を使用しています。
 
-メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)
+メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、bug_report、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)

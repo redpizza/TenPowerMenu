@@ -36,31 +36,41 @@ final class RootPower {
     }
 
     static void execute(Context context, Mode mode) {
+        String command;
+        if (mode == Mode.SAFE) {
+            // Ask Android to perform its safe-mode checks. Never write persistent boot flags.
+            String apk = context.getApplicationContext().getPackageCodePath().replace("'", "'\\''");
+            command = "/system/bin/env CLASSPATH='" + apk + "' /system/bin/app_process /system/bin "
+                    + SafeRestart.class.getName();
+        } else {
+            command = "/system/bin/svc power " + mode.args;
+        }
+        run(context, command, false);
+    }
+
+    static void requestBugReport(Context context, boolean full) {
+        run(context, full ? "/system/bin/am bug-report" : "/system/bin/am bug-report --progress", true);
+    }
+
+    private static void run(Context context, String command, boolean report) {
         Context app = context.getApplicationContext();
         Preferences prefs = new Preferences(app);
-        if (!prefs.root()) return;
+        if (!prefs.root() || (report && !prefs.enabled(Item.BUGREPORT))) return;
         new Thread(() -> {
-            String command;
-            if (mode == Mode.SAFE) {
-                // Ask Android to perform its safe-mode checks. Never write persistent boot flags.
-                String apk = app.getPackageCodePath().replace("'", "'\\''");
-                command = "CLASSPATH='" + apk + "' /system/bin/app_process /system/bin "
-                        + SafeRestart.class.getName();
-            } else {
-                command = "/system/bin/svc power " + mode.args;
-            }
             // Check the UID in this same su request. Never prompt for a second grant on failure.
             boolean granted = false;
             try {
                 Process p = new ProcessBuilder("su", "-c",
-                        "[ \"$(/system/bin/id -u)\" = 0 ] || exit 1; echo authorized; exec "
-                        + (mode == Mode.SAFE ? "/system/bin/env " : "") + command).start();
+                        "[ \"$(/system/bin/id -u)\" = 0 ] || exit 1; echo authorized; exec " + command)
+                        .redirectErrorStream(true).start();
                 try (BufferedReader out = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                    granted = "authorized".equals(out.readLine());
-                    while (out.readLine() != null) { /* drain svc output */ }
+                    String line;
+                    while ((line = out.readLine()) != null) {
+                        if ("authorized".equals(line)) granted = true;
+                    }
                 }
-                // svc waits for shutdown. Returning while Android is still running indicates failure.
-                p.waitFor();
+                // am returns after accepting a report. svc normally waits for shutdown.
+                if (p.waitFor() == 0 && granted && report) return;
             } catch (Exception ignored) {}
             boolean authorized = granted;
             new Handler(Looper.getMainLooper()).post(() -> {
@@ -68,6 +78,6 @@ final class RootPower {
                 Toast.makeText(app, authorized ? "この端末では操作を完了できませんでした"
                         : "Root 権限を利用できないため通常モードに戻しました", Toast.LENGTH_LONG).show();
             });
-        }, "power-request").start();
+        }, report ? "bug-report-request" : "power-request").start();
     }
 }

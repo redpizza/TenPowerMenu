@@ -184,6 +184,9 @@ public final class Options extends Activity {
         for (Item item : Item.visible(prefs.root(), prefs.flash, false, i -> true)) {
             Switch s = toggle(item.label, prefs.enabled(item));
             s.setOnCheckedChangeListener((button, on) -> prefs.enable(item, on));
+            if (item == Item.BUGREPORT) {
+                note("タップで通常のバグレポート、長押しで完全なバグレポートを作成します。端末のログなどが含まれるため、共有先にご注意ください。", false);
+            }
         }
         note("メニューの背景を長押しすると、この設定を開けます。緊急通報は緊急ダイヤルを開きます。非対応の端末では通常のダイヤルを開きます。自動発信はしません。", false);
     }

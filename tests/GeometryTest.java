@@ -60,7 +60,7 @@ public final class GeometryTest {
         MenuGeometry phone = new MenuGeometry(411, 2.625f);
         for (MenuGeometry g : new MenuGeometry[]{ref, pixel, phone}) {
             for (boolean wide : new boolean[]{false, true}) {
-                for (int count = 1; count <= 4; count++) {
+                for (int count = 1; count <= 5; count++) {
                     checkKeys(g, wide, count, g.step);
                     checkKeys(g, wide, count, g.step - 17);
                 }

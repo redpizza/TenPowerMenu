@@ -221,8 +221,12 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                 night ? 0x33ffffff : 0x22000000), null, new ColorDrawable(Color.WHITE)));
         key.setPadding(bounds.left, bounds.top, bounds.right, bounds.bottom);
         key.setFocusable(true);
-        if (item == Item.OFF || item == Item.RESTART) key.setFilterTouchesWhenObscured(true);
+        if (item.requiresRoot()) key.setFilterTouchesWhenObscured(true);
         key.setOnClickListener(v -> choose(item));
+        if (item == Item.BUGREPORT) key.setOnLongClickListener(v -> {
+            if (!closing && !disposed) requestBugReport(true);
+            return true;
+        });
         if (item == Item.RESTART) key.setOnLongClickListener(v -> {
             if (!closing) {
                 ask("再起動の方法", "端末によっては利用できない場合があります。");
@@ -258,6 +262,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         switch (item) {
             case OFF: requestPower(RootPower.Mode.OFF); return;
             case RESTART: requestPower(RootPower.Mode.REBOOT); return;
+            case BUGREPORT: requestBugReport(false); return;
             case EMERGENCY: openEmergencyDialer(); return;
             case LIGHT:
                 if (torch.toggle() && !prefs.keepOpenAfterTorch()) close(null);
@@ -290,11 +295,19 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     }
 
     private void executePower(RootPower.Mode mode) {
+        closeIfUnlocked(() -> RootPower.execute(getContext(), mode));
+    }
+
+    private void requestBugReport(boolean full) {
+        closeIfUnlocked(() -> RootPower.requestBugReport(getContext(), full));
+    }
+
+    private void closeIfUnlocked(Runnable action) {
         if (getContext().getSystemService(KeyguardManager.class).isDeviceLocked()) {
             Toast.makeText(getContext(), "ロックを解除してください", Toast.LENGTH_SHORT).show();
             return;
         }
-        close(() -> RootPower.execute(getContext(), mode));
+        close(action);
     }
 
     private void clearPrompt() {
