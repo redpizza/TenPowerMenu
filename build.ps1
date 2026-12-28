@@ -1,7 +1,10 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-$bt = '.tools/android-15'
-$jar = '.tools/android-35/android.jar'
+$sdk = $env:ANDROID_HOME ?? [Environment]::GetEnvironmentVariable('ANDROID_HOME', 'User')
+if (!$sdk) { throw 'Set ANDROID_HOME to the Android SDK directory.' }
+$bt = Join-Path $sdk 'build-tools/35.0.0'
+$jar = Join-Path $sdk 'platforms/android-35/android.jar'
+New-Item -ItemType Directory -Force .tools | Out-Null
 function Invoke-BuildTool($executable) {
     & $executable @args
     if ($LASTEXITCODE) { throw "$executable failed" }

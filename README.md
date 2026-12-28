@@ -38,10 +38,7 @@ Android 11 以降では、表示直前のステータスバーとナビゲーシ
 
 ## Windows でのビルド
 
-JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ .tools 直下に展開し、./build.ps1 を実行します。ビルド時にボタンの表示・順序、配置、補間曲線のテストも実行します。出力は out/TenPowerMenu.apk です。更新用のデバッグ署名鍵 .tools/debug.jks はローカルに保持してください。
-
-- https://dl.google.com/android/repository/build-tools_r35_windows.zip
-- https://dl.google.com/android/repository/platform-35_r02.zip
+JDK 21 と PowerShell 7 を使用。環境変数 `ANDROID_HOME` に Android SDK のルートを設定し、Build Tools 35.0.0 と Android SDK Platform 35 をインストールして `./build.ps1` を実行します。ビルド時にボタンの表示・順序、配置、補間曲線のテストも実行します。出力は out/TenPowerMenu.apk です。更新用のデバッグ署名鍵 .tools/debug.jks はローカルに保持してください。
 
 ## 参考
 
