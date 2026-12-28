@@ -1,4 +1,4 @@
-# TenPowerMenu 0.3.3
+# TenPowerMenu 0.3.4
 
 Android 10 以降向けの試作版。アイコンをタップして開き、背景のタップか戻る操作で閉じます。背景を長押しするか、ホームのアイコンを長押しして「TenPowerMenu の設定」を選ぶと、各ボタンの表示を切り替えられます。
 
@@ -25,6 +25,8 @@ Android 12 以降では VoiceInteractionSession のウィンドウ内にメニ�
 
 Android 11 以降では、表示直前のステータスバーとナビゲーションバーの状態を個別に引き継ぎます。呼び出し時に端末が先にバーを表示してしまう場合は、背景長押し →「画面表示」→「メニュー表示中は両方のバーを隠す」をオンにすると、通常画面からの起動時も含めて両方を隠すよう要求します。画面端のスワイプで一時表示できます。Android 10 では手動設定のみ対応します。
 
+「アイコンのスタイル」でメニュー全体の Filled（初期値）・Outlined・Rounded を選べます。ライトは点灯中も通常のボタンと同色で、形と文字が切り替わります。緊急通報は赤のままです。
+
 ## ボタン
 
 - 電源メニューとスクリーンショットはユーザー補助サービスを使います。必要な場合だけ端末の「ユーザー補助」で TenPowerMenu を有効にします。
@@ -44,4 +46,4 @@ JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ 
 
 [AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_grid_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。寸法は values-sw320dp、values-sw392dp、values-sw410dp の定義を使用しています。
 
-メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled 24px 版（settings_power、power_settings_new、restart_alt、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)
+メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)

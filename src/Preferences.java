@@ -15,6 +15,12 @@ final class Preferences {
     boolean root() { return prefs.getBoolean("root", false); }
     void root(boolean on) { prefs.edit().putBoolean("root", on).apply(); }
     boolean hideBars() { return prefs.getBoolean("hideBars", false); }
+    IconStyle iconStyle() {
+        String saved = prefs.getString("iconStyle", "");
+        for (IconStyle style : IconStyle.values()) if (style.name().equals(saved)) return style;
+        return IconStyle.FILLED;
+    }
+    void iconStyle(IconStyle style) { prefs.edit().putString("iconStyle", style.name()).apply(); }
     int position() { return prefs.getInt("position", -1); }
     void position(int value) { prefs.edit().putInt("position", value).apply(); }
     boolean left() { return prefs.getBoolean("left", false); }

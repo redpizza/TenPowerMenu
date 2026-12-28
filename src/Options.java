@@ -104,11 +104,35 @@ public final class Options extends Activity {
                 .setOnCheckedChangeListener((button, on) -> prefs.left(on));
         toggle("端末標準の角丸を使う", prefs.systemRadius())
                 .setOnCheckedChangeListener((button, on) -> prefs.systemRadius(on));
+        iconControls();
         Button preview = new Button(this);
         preview.setText("メニューを試す");
         preview.setOnClickListener(v -> startActivity(new Intent(this, Menu.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         rows.addView(preview);
+    }
+
+    private void iconControls() {
+        note("アイコンのスタイル", true);
+        RadioGroup group = new RadioGroup(this);
+        IconStyle selected = prefs.iconStyle();
+        for (IconStyle style : IconStyle.values()) {
+            RadioButton option = new RadioButton(this);
+            option.setId(android.view.View.generateViewId());
+            option.setText(style.label);
+            option.setTextSize(16);
+            option.setMinHeight(dp(48));
+            option.setPaddingRelative(dp(8), 0, dp(12), 0);
+            option.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    0, 0, style.drawable(Item.LIGHT, false), 0);
+            option.setCompoundDrawableTintList(option.getTextColors());
+            group.addView(option, RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT);
+            if (style == selected) group.check(option.getId());
+            option.setOnCheckedChangeListener((button, checked) -> {
+                if (checked) prefs.iconStyle(style);
+            });
+        }
+        rows.addView(group);
     }
 
     private void render() {

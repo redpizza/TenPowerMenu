@@ -17,6 +17,7 @@ import static android.view.ViewGroup.LayoutParams.*;
 final class Panel extends FrameLayout implements DisplayManager.DisplayListener {
     private final Runnable dismiss;
     private final Preferences prefs;
+    private final IconStyle icons;
     private final DisplayManager displays;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final View shade;
@@ -36,6 +37,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         setClipChildren(false);
         this.dismiss = dismiss;
         prefs = new Preferences(context);
+        icons = prefs.iconStyle();
         detected = prefs.position() < 0 ? DeviceStyle.powerCenter(context) : 0;
         radius = DeviceStyle.radius(context, prefs.systemRadius());
         displays = context.getSystemService(DisplayManager.class);
@@ -207,16 +209,6 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         box.setClipToOutline(true);
         box.setElevation(dp(9));
     }
-    private int icon(Item item) {
-        switch (item) {
-            case POWER: return R.drawable.ic_settings_power;
-            case RESTART: return R.drawable.ic_restart_alt;
-            case SCREENSHOT: return R.drawable.ic_screenshot;
-            case LIGHT: return R.drawable.ic_flashlight_on;
-            case EMERGENCY: return R.drawable.ic_emergency;
-            default: return R.drawable.ic_power_settings_new;
-        }
-    }
     private int foreground() { return night ? 0xffe8eaed : 0xff5f6368; }
     private LinearLayout key(Item item, int step) {
         int color = item == Item.EMERGENCY ? (night ? 0xfff28b82 : 0xffc5221f) : foreground();
@@ -239,7 +231,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
             return true;
         });
         ImageView image = new ImageView(getContext());
-        image.setImageResource(icon(item));
+        image.setImageResource(icons.drawable(item, false));
         image.setImageTintList(ColorStateList.valueOf(color));
         key.addView(image,g.icon,g.icon);
         TextView label = new TextView(getContext());
@@ -254,8 +246,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         label.setSelected(true);
         key.addView(label, g.cell, WRAP_CONTENT);
         if (item == Item.LIGHT) torch = new Torch(getContext(), on -> {
-            image.setImageResource(on ? R.drawable.ic_flashlight_off : R.drawable.ic_flashlight_on);
-            image.setImageTintList(ColorStateList.valueOf(on ? (night ? 0xffffd54f : 0xffb06000) : color));
+            image.setImageResource(icons.drawable(item, on));
             label.setText(on ? "ライトを消す" : item.label);
         });
         return key;
