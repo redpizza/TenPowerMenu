@@ -221,12 +221,13 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         key.setBackground(new RippleDrawable(ColorStateList.valueOf(
                 night ? 0x33ffffff : 0x22000000), null, new ColorDrawable(Color.WHITE)));
         key.setFocusable(true);
+        if (item == Item.OFF || item == Item.RESTART) key.setFilterTouchesWhenObscured(true);
         key.setOnClickListener(v -> choose(item));
         if (item == Item.RESTART) key.setOnLongClickListener(v -> {
             if (!closing) {
                 ask("再起動の方法", "端末によっては利用できない場合があります。");
                 for (RootPower.Mode mode : new RootPower.Mode[]{RootPower.Mode.SAFE, RootPower.Mode.BOOT})
-                    choice(mode.title, () -> confirm(mode));
+                    choice(mode.title, () -> requestPower(mode));
             }
             return true;
         });
@@ -255,8 +256,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private void choose(Item item) {
         if (closing || disposed) return;
         switch (item) {
-            case OFF: confirm(RootPower.Mode.OFF); return;
-            case RESTART: confirm(RootPower.Mode.REBOOT); return;
+            case OFF: requestPower(RootPower.Mode.OFF); return;
+            case RESTART: requestPower(RootPower.Mode.REBOOT); return;
             case EMERGENCY: openEmergencyDialer(); return;
             case LIGHT:
                 if (torch.toggle() && !prefs.keepOpenAfterTorch()) close(null);
@@ -271,18 +272,24 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         }
     }
 
-    private void confirm(RootPower.Mode mode) {
+    private void requestPower(RootPower.Mode mode) {
+        if (!prefs.confirmPower()) {
+            executePower(mode);
+            return;
+        }
         String text = mode == RootPower.Mode.OFF ? "端末の電源を切りますか？" : "端末を再起動しますか？";
         if (mode == RootPower.Mode.SAFE) text = "次の起動時は追加したアプリが無効になります。";
         if (mode == RootPower.Mode.BOOT) text = "Android を終了してブートローダーを開きます。通常の起動には端末側での操作が必要です。";
         ask(mode.title, text);
-        choice("実行", () -> {
-            if (getContext().getSystemService(KeyguardManager.class).isDeviceLocked()) {
-                Toast.makeText(getContext(), "ロックを解除してください", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            close(() -> RootPower.execute(getContext(), mode));
-        });
+        choice("実行", () -> executePower(mode));
+    }
+
+    private void executePower(RootPower.Mode mode) {
+        if (getContext().getSystemService(KeyguardManager.class).isDeviceLocked()) {
+            Toast.makeText(getContext(), "ロックを解除してください", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        close(() -> RootPower.execute(getContext(), mode));
     }
 
     private void clearPrompt() {

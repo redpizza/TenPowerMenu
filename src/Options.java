@@ -173,8 +173,13 @@ public final class Options extends Activity {
                 render();
             });
         });
-        note(prefs.root() ? "再起動の長押しでセーフモードとブートローダーを選べます。電源操作の前に確認画面を表示します。"
-                : "通常は端末標準の電源メニューを開きます。Root をオンにすると su に許可を求めます。", false);
+        if (prefs.root()) {
+            toggle("電源操作の前に確認する", prefs.confirmPower())
+                    .setOnCheckedChangeListener((button, on) -> prefs.confirmPower(on));
+            note("「再起動」を長押しすると、セーフモードとブートローダーを選べます。確認をオフにすると、電源オフも各種再起動も選んだ時点で実行します。", false);
+        } else {
+            note("通常は端末標準の電源メニューを開きます。Root をオンにすると su に許可を求めます。", false);
+        }
         note("表示するボタン", true);
         for (Item item : Item.visible(prefs.root(), prefs.flash, false, i -> true)) {
             Switch s = toggle(item.label, prefs.enabled(item));

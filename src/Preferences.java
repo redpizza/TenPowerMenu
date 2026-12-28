@@ -14,6 +14,8 @@ final class Preferences {
     }
     boolean root() { return prefs.getBoolean("root", false); }
     void root(boolean on) { prefs.edit().putBoolean("root", on).apply(); }
+    boolean confirmPower() { return prefs.getBoolean("confirmPower", true); }
+    void confirmPower(boolean on) { prefs.edit().putBoolean("confirmPower", on).apply(); }
     boolean hideBars() { return prefs.getBoolean("hideBars", false); }
     IconStyle iconStyle() {
         String saved = prefs.getString("iconStyle", "");
