@@ -204,7 +204,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         switch (item) {
             case OFF: confirm(RootPower.Mode.OFF); return;
             case RESTART: confirm(RootPower.Mode.REBOOT); return;
-            case EMERGENCY: open(new Intent(Intent.ACTION_DIAL)); return;
+            case EMERGENCY: openEmergencyDialer(); return;
             case LIGHT:
                 if (torch.toggle() && !prefs.keepOpenAfterTorch()) close(null);
                 return;
@@ -269,11 +269,29 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         list.addView(b, list.getChildCount() == 2 ? 2 : list.getChildCount() - 1);
     }
     private void settings() { open(new Intent(getContext(), Options.class)); }
-    private void open(Intent intent) {
+    private void openEmergencyDialer() {
+        // Match SystemUI's power-menu entry type. No number, URI or call action.
+        for (String target : new String[]{"com.google.android.apps.safetyhub", "com.android.phone"}) {
+            Intent dialer = new Intent("android.intent.action.DIAL_EMERGENCY")
+                    .setPackage(target)
+                    .addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra("com.android.phone.EmergencyDialer.extra.ENTRY_TYPE", 2);
+            if (tryOpen(dialer)) return;
+        }
+        open(new Intent(Intent.ACTION_DIAL));
+    }
+
+    private boolean tryOpen(Intent intent) {
         try {
             getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            dismiss.run();
         } catch (ActivityNotFoundException | SecurityException e) {
+            return false;
+        }
+        dismiss.run();
+        return true;
+    }
+    private void open(Intent intent) {
+        if (!tryOpen(intent)) {
             Toast.makeText(getContext(),"対応するアプリがありません", Toast.LENGTH_SHORT).show();
         }
     }

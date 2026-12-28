@@ -102,6 +102,6 @@ public final class Options extends Activity {
             Switch s = toggle(item.label, prefs.enabled(item));
             s.setOnCheckedChangeListener((button, on) -> prefs.enable(item, on));
         }
-        note("メニューの背景を長押しすると、この設定を開けます。緊急通報は通常のダイヤル画面を開きます。", false);
+        note("メニューの背景を長押しすると、この設定を開けます。緊急通報は緊急ダイヤルを開きます。非対応の端末では通常のダイヤルを開きます。自動発信はしません。", false);
     }
 }
