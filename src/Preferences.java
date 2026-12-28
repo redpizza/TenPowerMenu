@@ -15,6 +15,12 @@ final class Preferences {
     boolean root() { return prefs.getBoolean("root", false); }
     void root(boolean on) { prefs.edit().putBoolean("root", on).apply(); }
     boolean hideBars() { return prefs.getBoolean("hideBars", false); }
+    int position() { return prefs.getInt("position", -1); }
+    void position(int value) { prefs.edit().putInt("position", value).apply(); }
+    boolean left() { return prefs.getBoolean("left", false); }
+    void left(boolean on) { prefs.edit().putBoolean("left", on).apply(); }
+    boolean systemRadius() { return prefs.getBoolean("systemRadius", false); }
+    void systemRadius(boolean on) { prefs.edit().putBoolean("systemRadius", on).apply(); }
     void hideBars(boolean on) { prefs.edit().putBoolean("hideBars", on).apply(); }
     boolean keepOpenAfterTorch() { return prefs.getBoolean("keepOpenAfterTorch", false); }
     void keepOpenAfterTorch(boolean on) { prefs.edit().putBoolean("keepOpenAfterTorch", on).apply(); }

@@ -24,15 +24,21 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private ScrollView prompt;
     private Torch torch;
     private int rotation = -1;
-    private boolean wide, bottom, night, closing, disposed;
+    private boolean wide, bottom, reversed, night, closing, disposed;
+    private final int detected;
+    private final float radius;
+    private MenuGeometry geometry;
+    private final PathInterpolator enter = new PathInterpolator(0.4f, 0, 0.2f, 1);
 
     Panel(Context context, Runnable dismiss) {
         super(context);
         this.dismiss = dismiss;
         prefs = new Preferences(context);
+        detected = prefs.position() < 0 ? DeviceStyle.powerCenter(context) : 0;
+        radius = DeviceStyle.radius(context, prefs.systemRadius());
         displays = context.getSystemService(DisplayManager.class);
         shade = new View(context);
-        shade.setBackgroundColor(0x73000000);
+        shade.setBackgroundColor(0x33000000);
         shade.setAlpha(0);
         shade.setOnClickListener(v -> back());
         shade.setOnLongClickListener(v -> {
@@ -43,10 +49,14 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         setOnApplyWindowInsetsListener((v, insets) -> {
             if (strip != null) {
                 FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) strip.getLayoutParams();
-                lp.setMargins(dp(4) + insets.getSystemWindowInsetLeft(),
-                        dp(4) + insets.getSystemWindowInsetTop(),
-                        dp(4) + insets.getSystemWindowInsetRight(),
-                        dp(4) + insets.getSystemWindowInsetBottom());
+                int edge = geometry.edge;
+                int top = insets.getSystemWindowInsetTop();
+                if (wide) {
+                    DisplayCutout cutout = insets.getDisplayCutout();
+                    top = cutout == null ? 0 : cutout.getSafeInsetTop();
+                }
+                lp.setMargins(edge + insets.getSystemWindowInsetLeft(), edge + top,
+                        edge + insets.getSystemWindowInsetRight(), edge + insets.getSystemWindowInsetBottom());
                 strip.setLayoutParams(lp);
             }
             return insets;
@@ -57,7 +67,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         super.onAttachedToWindow();
         displays.registerDisplayListener(this, main);
         refresh();
-        shade.animate().alpha(1).setDuration(300);
+        shade.animate().alpha(1).setDuration(300).setInterpolator(enter);
     }
     @Override protected void onDetachedFromWindow() {
         dispose();
@@ -80,6 +90,21 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed,l,t,r,b);
+        if (strip == null || strip.getVisibility() == GONE) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) strip.getLayoutParams();
+        int span = wide ? getWidth() : getHeight();
+        int length = wide ? strip.getWidth() : strip.getHeight();
+        int near = wide ? lp.leftMargin : lp.topMargin;
+        int far = wide ? lp.rightMargin : lp.bottomMargin;
+        int start = geometry.start(span, length, reversed ? far : near, reversed ? near : far,
+                wide, detected, prefs.position());
+        if (reversed) start = span - length - start;
+        if (wide) strip.offsetLeftAndRight(start - strip.getLeft());
+        else strip.offsetTopAndBottom(start - strip.getTop());
+    }
+
     void refresh() {
         if (disposed || closing || getDisplay() == null) return;
         if (torch != null) torch.release();
@@ -88,34 +113,44 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         Configuration cfg = getResources().getConfiguration();
         rotation = getDisplay().getRotation();
         wide = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE;
-        bottom = wide && rotation == Surface.ROTATION_270;
+        reversed = wide && rotation == Surface.ROTATION_270;
+        bottom = wide && (reversed != prefs.left());
         night = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         strip = row(wide);
         strip.setLayoutDirection(LAYOUT_DIRECTION_LTR);
-        List<Item> items = prefs.items(bottom);
+        List<Item> items = prefs.items(reversed);
+        geometry = new MenuGeometry(cfg.smallestScreenWidthDp, getResources().getDisplayMetrics().density);
+        MenuGeometry g = geometry;
         int available = wide ? cfg.screenWidthDp : cfg.screenHeightDp;
-        int size = Math.min(92, Math.max(48, (available - 80) / Math.max(1, items.size())));
+        int groups = items.size() > 1 && items.contains(Item.EMERGENCY) ? 2 : 1;
+        int room = dp(available - 80) - 2 * groups * g.inset - (groups - 1) * g.groupGap;
+        int step = Math.min(g.step, Math.max(dp(48), room / Math.max(1, items.size())));
         LinearLayout box = null;
         for (Item item : items) {
             boolean emergency = item == Item.EMERGENCY;
             if (box == null || emergency) {
                 box = row(wide);
                 styleBox(box, emergency);
+                int x = wide ? g.inset : g.side;
+                int y = wide ? g.side : g.inset;
+                box.setPadding(x, y, x, y);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
                 if (strip.getChildCount() > 0) {
-                    if (wide) lp.leftMargin = dp(4);
-                    else lp.topMargin = dp(4);
+                    if (wide) lp.leftMargin = g.groupGap;
+                    else lp.topMargin = g.groupGap;
                 }
                 strip.addView(box, lp);
             }
-            box.addView(key(item), dp(wide ? size : 100), dp(wide ? 92 : size));
+            int cross = g.thickness - 2 * g.side;
+            box.addView(key(item, step), wide ? step : cross, wide ? cross : step);
             if (emergency) box = null;
         }
         FrameLayout.LayoutParams pos = new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-        pos.gravity = wide ? Gravity.CENTER_HORIZONTAL | (bottom ? Gravity.BOTTOM : Gravity.TOP)
-                           : Gravity.RIGHT | Gravity.CENTER_VERTICAL;
+        pos.gravity = wide ? Gravity.LEFT | (bottom ? Gravity.BOTTOM : Gravity.TOP)
+                           : (prefs.left() ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP;
         pos.setMargins(dp(4),dp(4),dp(4),dp(4));
         strip.setVisibility(INVISIBLE);
+        strip.setAlpha(0);
         addView(strip, pos);
         requestApplyInsets();
         strip.addOnLayoutChangeListener(new OnLayoutChangeListener() {
@@ -125,8 +160,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                 v.setTranslationX(offsetX());
                 v.setTranslationY(offsetY());
                 v.setVisibility(VISIBLE);
-                v.animate().translationX(0).translationY(0).setDuration(300)
-                        .setInterpolator(new PathInterpolator(0.2f,0,0,1));
+                v.animate().alpha(1).translationX(0).translationY(0).setDuration(300)
+                        .setInterpolator(enter);
             }
         });
         if (items.isEmpty()) {
@@ -135,9 +170,9 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         }
     }
 
-    private float offsetX() { return wide ? 0 : getWidth() - strip.getLeft() + dp(14); }
+    private float offsetX() { return wide ? 0 : geometry.cell * (prefs.left() ? -0.5f : 0.5f); }
     private float offsetY() {
-        return !wide ? 0 : bottom ? getHeight() - strip.getTop() + dp(14) : -strip.getBottom() - dp(14);
+        return wide ? geometry.cell * (bottom ? 0.5f : -0.5f) : 0;
     }
     private LinearLayout row(boolean horizontal) {
         LinearLayout layout = new LinearLayout(getContext());
@@ -147,8 +182,9 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     }
     private void styleBox(View box, boolean emergency) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(night ? 0xff303134 : emergency ? 0xfff5f5f5 : 0xfff1f3f4);
-        bg.setCornerRadius(dp(12));
+        bg.setColor(night ? (emergency ? 0xff202124 : 0xff3c4043)
+                          : (emergency ? 0xfff5f5f5 : 0xfff1f3f4));
+        bg.setCornerRadius(radius);
         box.setBackground(bg);
         box.setClipToOutline(true);
         box.setElevation(dp(9));
@@ -164,10 +200,14 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         }
     }
     private int foreground() { return night ? 0xffe8eaed : 0xff5f6368; }
-    private LinearLayout key(Item item) {
+    private LinearLayout key(Item item, int step) {
         int color = item == Item.EMERGENCY ? (night ? 0xfff28b82 : 0xffc5221f) : foreground();
         LinearLayout key = row(false);
-        key.setGravity(Gravity.CENTER);
+        MenuGeometry g = geometry;
+        int height = wide ? g.thickness - 2 * g.side : step;
+        int top = Math.min((height - g.cell) / 2 + g.iconTop, height - g.icon - g.gap - dp(19));
+        key.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        key.setPadding(0,Math.max(0,top),0,0);
         key.setBackground(new RippleDrawable(ColorStateList.valueOf(
                 night ? 0x33ffffff : 0x22000000), null, new ColorDrawable(Color.WHITE)));
         key.setFocusable(true);
@@ -183,15 +223,18 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         ImageView image = new ImageView(getContext());
         image.setImageResource(icon(item));
         image.setImageTintList(ColorStateList.valueOf(color));
-        key.addView(image,dp(24),dp(24));
+        key.addView(image,g.icon,g.icon);
         TextView label = new TextView(getContext());
         label.setText(item.label);
         label.setGravity(Gravity.CENTER);
         label.setTextColor(color);
-        label.setTextSize(12);
-        label.setPadding(dp(4),dp(10),dp(4),0);
-        label.setIncludeFontPadding(false);
-        key.addView(label);
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,12);
+        label.setPadding(0,g.gap,0,0);
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
+        label.setMarqueeRepeatLimit(-1);
+        label.setSelected(true);
+        key.addView(label, g.cell, WRAP_CONTENT);
         if (item == Item.LIGHT) torch = new Torch(getContext(), on -> {
             image.setImageTintList(ColorStateList.valueOf(on ? (night ? 0xffffd54f : 0xffb06000) : color));
             label.setText(on ? "ライトを消す" : item.label);
@@ -305,9 +348,9 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         // Freeze the outgoing button. The next panel subscribes to the current torch state.
         if (torch != null) torch.release();
         if (prompt != null) prompt.animate().alpha(0).setDuration(200);
-        strip.animate().translationX(offsetX()).translationY(offsetY()).setDuration(300)
-                .setInterpolator(new PathInterpolator(0.4f,0,1,1));
-        shade.animate().alpha(0).setDuration(300).withEndAction(() -> {
+        strip.animate().alpha(0).translationX(offsetX()).translationY(offsetY()).setDuration(300)
+                .setInterpolator(MenuGeometry::exit);
+        shade.animate().alpha(0).setDuration(300).setInterpolator(MenuGeometry::exit).withEndAction(() -> {
             if (disposed) return;
             dismiss.run();
             if (action != null) main.postDelayed(action,180);

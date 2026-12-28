@@ -60,6 +60,57 @@ public final class Options extends Activity {
 
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
+    private void positionControls() {
+        int detected = DeviceStyle.powerCenter(this);
+        android.graphics.Point size = new android.graphics.Point();
+        getWindowManager().getDefaultDisplay().getRealSize(size);
+        int span = Math.max(size.x, size.y);
+        MenuGeometry geometry = new MenuGeometry(getResources().getConfiguration().smallestScreenWidthDp,
+                getResources().getDisplayMetrics().density);
+        boolean found = detected > 0 && detected < span;
+        int y = found ? detected : 330 + geometry.outer + geometry.firstCenter(false);
+        int initial = Math.min(100, Math.round(100f * y / span));
+        Switch automatic = toggle("表示位置を自動で決める", prefs.position() < 0);
+        TextView value = new TextView(this);
+        rows.addView(value);
+        SeekBar slider = new SeekBar(this);
+        slider.setMax(100);
+        slider.setMinHeight(dp(48));
+        slider.setContentDescription("縦画面の上端から先頭アイコンまでの位置");
+        rows.addView(slider);
+        slider.setProgress(automatic.isChecked() ? initial : prefs.position());
+        Runnable update = () -> value.setText(automatic.isChecked()
+                ? (found ? "端末の設定値   " + detected + " px（上から約 " + initial + "%）"
+                         : "Android 10 の標準位置を使用")
+                : "先頭アイコンの位置   上から " + slider.getProgress() + "%");
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                automatic.setChecked(false);
+                prefs.position(progress);
+                update.run();
+            }
+            public void onStartTrackingTouch(SeekBar bar) {}
+            public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        automatic.setOnCheckedChangeListener((button, on) -> {
+            if (on) slider.setProgress(initial);
+            prefs.position(on ? -1 : slider.getProgress());
+            update.run();
+        });
+        update.run();
+        note("スライダーを動かすと手動に切り替わります。画面からはみ出す場合は内側に寄せます。", false);
+        toggle("縦画面で左側に表示", prefs.left())
+                .setOnCheckedChangeListener((button, on) -> prefs.left(on));
+        toggle("端末標準の角丸を使う", prefs.systemRadius())
+                .setOnCheckedChangeListener((button, on) -> prefs.systemRadius(on));
+        Button preview = new Button(this);
+        preview.setText("メニューを試す");
+        preview.setOnClickListener(v -> startActivity(new Intent(this, Menu.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        rows.addView(preview);
+    }
+
     private void render() {
         rows.removeAllViews();
         note("呼び出し方法", true);
@@ -68,6 +119,7 @@ public final class Options extends Activity {
         note("電源メニューとスクリーンショットには、ユーザー補助で TenPowerMenu を有効にしてください。", false);
         link("ユーザー補助の設定", Settings.ACTION_ACCESSIBILITY_SETTINGS);
         note("画面表示", true);
+        positionControls();
         toggle("メニュー表示中は両方のバーを隠す", prefs.hideBars())
                 .setOnCheckedChangeListener((button, on) -> prefs.hideBars(on));
         note("通常は呼び出し前の表示状態に合わせます。ゲーム中にステータスバーやナビゲーションバーが出る場合はオンにしてください。", false);
