@@ -36,6 +36,30 @@ final class MenuGeometry {
 
     private int px(int dp) { return Math.round(dp * density); }
 
+    static final class Key {
+        final int width, height, left, top, right, bottom;
+        Key(int width, int height, int left, int top, int right, int bottom) {
+            this.width = width;
+            this.height = height;
+            this.left = left;
+            this.top = top;
+            this.right = right;
+            this.bottom = bottom;
+        }
+    }
+
+    // Put the group's padding inside the keys so their ripples reach the rounded outline.
+    Key key(boolean wide, int stride, boolean first, boolean last) {
+        int before = first ? inset : 0;
+        int after = last ? inset : 0;
+        int length = before + stride + after;
+        int contentHeight = wide ? thickness - 2 * side : stride;
+        int top = Math.min((contentHeight - cell) / 2 + iconTop, contentHeight - icon - gap - px(19));
+        return new Key(wide ? length : thickness, wide ? thickness : length,
+                wide ? before : side, (wide ? side : before) + Math.max(0, top),
+                wide ? after : side, wide ? side : after);
+    }
+
     int firstCenter(boolean wide) {
         return inset + (step - cell) / 2 + (wide ? cell / 2 : iconTop + icon / 2);
     }

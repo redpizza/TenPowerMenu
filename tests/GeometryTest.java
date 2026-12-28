@@ -5,6 +5,23 @@ public final class GeometryTest {
         if (want != actual) throw new AssertionError(name + ": " + want + " != " + actual);
     }
 
+    private static void checkKeys(MenuGeometry g, boolean wide, int count, int stride) {
+        int offset = 0;
+        for (int i = 0; i < count; i++) {
+            MenuGeometry.Key k = g.key(wide, stride, i == 0, i == count - 1);
+            expect("full width across group", g.thickness, wide ? k.height : k.width);
+            expect("cell start", g.inset + i * stride,
+                    offset + (wide ? k.left : k.height - k.bottom - stride));
+            if (wide) {
+                expect("label space", stride, k.width - k.left - k.right);
+            } else if (stride == g.step) {
+                expect("icon center", g.firstCenter(false) + i * stride, offset + k.top + g.icon / 2);
+            }
+            offset += wide ? k.width : k.height;
+        }
+        expect("full length", count * stride + 2 * g.inset, offset);
+    }
+
     public static void main(String[] args) {
         // Emulator reference images (720 x 1280 and 1280 x 720).
         MenuGeometry.Position none = MenuGeometry.Position.NONE;
@@ -41,6 +58,18 @@ public final class GeometryTest {
                 new MenuGeometry.Position(0,396,0),-1));
 
         MenuGeometry phone = new MenuGeometry(411, 2.625f);
+        for (MenuGeometry g : new MenuGeometry[]{ref, pixel, phone}) {
+            for (boolean wide : new boolean[]{false, true}) {
+                for (int count = 1; count <= 4; count++) {
+                    checkKeys(g, wide, count, g.step);
+                    checkKeys(g, wide, count, g.step - 17);
+                }
+            }
+        }
+        // Last key in the A059 screenshot, including the bottom rounded corners.
+        MenuGeometry.Key light = phone.key(false, phone.step, false, true);
+        expect("light ripple width", 275, light.width);
+        expect("light ripple bottom", 1876, 1624 + light.height);
         int total = 5 * phone.step + 4 * phone.inset + phone.groupGap;
         expect("A059 top", 910, phone.start(2392,total,137,137,false,hardware,-1));
         for (boolean wide : new boolean[]{true,false}) {

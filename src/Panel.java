@@ -133,15 +133,13 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         int room = dp(available - 80) - 2 * groups * g.inset - (groups - 1) * g.groupGap;
         int step = Math.min(g.step, Math.max(dp(48), room / Math.max(1, items.size())));
         LinearLayout box = null;
-        for (Item item : items) {
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
             boolean emergency = item == Item.EMERGENCY;
             if (box == null || emergency) {
                 box = row(wide);
                 styleBox(box, emergency);
                 box.setAlpha(0);
-                int x = wide ? g.inset : g.side;
-                int y = wide ? g.side : g.inset;
-                box.setPadding(x, y, x, y);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
                 if (strip.getChildCount() > 0) {
                     if (wide) lp.leftMargin = g.groupGap;
@@ -149,8 +147,9 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                 }
                 strip.addView(box, lp);
             }
-            int cross = g.thickness - 2 * g.side;
-            box.addView(key(item, step), wide ? step : cross, wide ? cross : step);
+            boolean last = emergency || i + 1 == items.size() || items.get(i + 1) == Item.EMERGENCY;
+            MenuGeometry.Key bounds = g.key(wide, step, box.getChildCount() == 0, last);
+            box.addView(key(item, bounds), bounds.width, bounds.height);
             if (emergency) box = null;
         }
         FrameLayout.LayoutParams pos = new FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
@@ -210,16 +209,14 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         box.setElevation(dp(9));
     }
     private int foreground() { return night ? 0xffe8eaed : 0xff5f6368; }
-    private LinearLayout key(Item item, int step) {
+    private LinearLayout key(Item item, MenuGeometry.Key bounds) {
         int color = item == Item.EMERGENCY ? (night ? 0xfff28b82 : 0xffc5221f) : foreground();
         LinearLayout key = row(false);
         MenuGeometry g = geometry;
-        int height = wide ? g.thickness - 2 * g.side : step;
-        int top = Math.min((height - g.cell) / 2 + g.iconTop, height - g.icon - g.gap - dp(19));
         key.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        key.setPadding(0,Math.max(0,top),0,0);
         key.setBackground(new RippleDrawable(ColorStateList.valueOf(
                 night ? 0x33ffffff : 0x22000000), null, new ColorDrawable(Color.WHITE)));
+        key.setPadding(bounds.left, bounds.top, bounds.right, bounds.bottom);
         key.setFocusable(true);
         if (item == Item.OFF || item == Item.RESTART) key.setFilterTouchesWhenObscured(true);
         key.setOnClickListener(v -> choose(item));
