@@ -2,6 +2,18 @@ package app.tenpowermenu;
 
 /** Android 10 column dimensions in pixels, with the long axis following the screen edge. */
 final class MenuGeometry {
+    static final class Position {
+        static final Position NONE = new Position(0, 0, 0);
+        final int center, padding, cutout;
+        Position(int center, int padding, int cutout) {
+            this.center = center;
+            this.padding = padding;
+            this.cutout = cutout;
+        }
+        boolean hasCenter(int span) { return center > 0 && center < span; }
+        boolean hasPadding(int span) { return padding > 0 && padding < span; }
+        int top(int span) { return hasPadding(span) ? padding + cutout : 330; }
+    }
     final int cell, thickness, step, inset, side, icon, iconTop, gap;
     final int outer, edge, groupGap;
     private final float density;
@@ -30,15 +42,16 @@ final class MenuGeometry {
 
     // Axis starts at the physical top of a portrait phone, including after rotation.
     int start(int span, int length, int near, int far, boolean wide,
-              int detected, int manualPercent) {
+              Position detected, int manualPercent) {
         int first = firstCenter(wide);
         int offset;
         if (manualPercent >= 0) {
             offset = Math.round(span * (manualPercent / 100f)) - first;
-        } else if (detected > 0 && detected < span) {
-            offset = detected - first;
+        } else if (detected.hasCenter(span)) {
+            offset = detected.center - first;
         } else {
-            offset = 330 + (wide ? 0 : outer);
+            // Android 10 positions the container, with an additional portrait margin.
+            offset = detected.top(span) + (wide ? 0 : outer);
             if (offset + length + far > span) offset = (span - length) / 2;
         }
         return Math.max(near, Math.min(offset, span - length - far));

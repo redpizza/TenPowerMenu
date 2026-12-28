@@ -1,4 +1,4 @@
-# TenPowerMenu 0.3.4
+# TenPowerMenu 0.3.5
 
 Android 10 以降向けの試作版。アイコンをタップして開き、背景のタップか戻る操作で閉じます。背景を長押しするか、ホームのアイコンを長押しして「TenPowerMenu の設定」を選ぶと、各ボタンの表示を切り替えられます。
 
@@ -13,7 +13,7 @@ Android 12 以降では VoiceInteractionSession のウィンドウ内にメニ�
 
 設定の「画面表示」で位置を調整し、「メニューを試す」で確認できます。
 
-- 自動では SystemUI の physical_power_button_center_screen_location_y を参照して、先頭のアイコンを電源ボタンの位置に合わせます。これはメーカーの設定値で、実測値と異なることがあります。取得できない場合は Android 10 の 330px オフセットを使い、収まらなければ中央に配置します。
+- 自動では SystemUI の physical_power_button_center_screen_location_y を参照して、先頭のアイコンを電源ボタンの位置に合わせます。これはメーカーの設定値で、実測値と異なることがあります。取得できない場合は端末の global_actions_top_padding を読み、切り欠きの安全領域を加算します。どちらも取得できない場合の既定値は 330px です。旧式の配置で収まらない場合は中央に寄せます。
 - スライダーで縦画面上端からの割合を指定すると手動に切り替わります。表示領域の端ではメニューが収まるように補正します。左側にも変更できます。標準の右側配置では横向き90°で上端、270°で下端に逆順表示します。
 - 角丸は初期値 8dp で「端末標準の角丸を使う」をオンにすると端末テーマの dialogCornerRadius を使います。
 - 最小画面幅に応じてボタンの寸法を切り替えます。文字は 12dp、長いラベルは1行で横スクロールします。「画面の保存」がスクリーンショットです。
@@ -44,6 +44,6 @@ JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ 
 
 ## 参考
 
-[AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_grid_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。寸法は values-sw320dp、values-sw392dp、values-sw410dp の定義を使用しています。
+[AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_grid_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。Pixel 4a（Android 10、440dpi）の縦画面で、上余白 330px ＋ 切り欠き 136px ＋ 枠の上マージン 22px で純正画像と同じ上端 488px を確認しました。寸法は values-sw320dp、values-sw392dp、values-sw410dp の定義を使用しています。
 
 メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)

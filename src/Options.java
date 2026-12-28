@@ -61,14 +61,14 @@ public final class Options extends Activity {
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
     private void positionControls() {
-        int detected = DeviceStyle.powerCenter(this);
+        MenuGeometry.Position detected = DeviceStyle.position(this);
         android.graphics.Point size = new android.graphics.Point();
         getWindowManager().getDefaultDisplay().getRealSize(size);
         int span = Math.max(size.x, size.y);
         MenuGeometry geometry = new MenuGeometry(getResources().getConfiguration().smallestScreenWidthDp,
                 getResources().getDisplayMetrics().density);
-        boolean found = detected > 0 && detected < span;
-        int y = found ? detected : 330 + geometry.outer + geometry.firstCenter(false);
+        boolean found = detected.hasCenter(span);
+        int y = found ? detected.center : detected.top(span) + geometry.outer + geometry.firstCenter(false);
         int initial = Math.min(100, Math.round(100f * y / span));
         Switch automatic = toggle("表示位置を自動で決める", prefs.position() < 0);
         TextView value = new TextView(this);
@@ -80,8 +80,10 @@ public final class Options extends Activity {
         rows.addView(slider);
         slider.setProgress(automatic.isChecked() ? initial : prefs.position());
         Runnable update = () -> value.setText(automatic.isChecked()
-                ? (found ? "端末の設定値   " + detected + " px（上から約 " + initial + "%）"
-                         : "Android 10 の標準位置を使用")
+                ? (found ? "電源ボタンの中心   " + detected.center + " px（上から約 " + initial + "%）"
+                         : detected.hasPadding(span) ? "純正メニューの上余白   " + detected.padding + " px"
+                                 + (detected.cutout > 0 ? " ＋ 切り欠き " + detected.cutout + " px" : "")
+                         : "Android 10 の標準位置を使用（330 px）")
                 : "先頭アイコンの位置   上から " + slider.getProgress() + "%");
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {

@@ -26,7 +26,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private Torch torch;
     private int rotation = -1;
     private boolean wide, bottom, reversed, night, closing, disposed;
-    private final int detected;
+    private final MenuGeometry.Position detected;
     private final float radius;
     private MenuGeometry geometry;
     private final PathInterpolator enter = new PathInterpolator(0.4f, 0, 0.2f, 1);
@@ -38,7 +38,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         this.dismiss = dismiss;
         prefs = new Preferences(context);
         icons = prefs.iconStyle();
-        detected = prefs.position() < 0 ? DeviceStyle.powerCenter(context) : 0;
+        detected = prefs.position() < 0 ? DeviceStyle.position(context) : MenuGeometry.Position.NONE;
         radius = DeviceStyle.radius(context, prefs.systemRadius());
         displays = context.getSystemService(DisplayManager.class);
         shade = new View(context);
