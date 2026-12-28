@@ -21,8 +21,8 @@ final class SystemBars {
                 WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
     }
 
-    /** Returns true if visible bars require a separate full-screen panel. */
-    static boolean apply(Window window) {
+    /** The owner handles focus and bar visibility. MenuHost draws in an attached panel. */
+    static void apply(Window window) {
         boolean force = new Preferences(window.getContext()).hideBars();
         // Install the decor first: the voice session theme supplies translucent bar flags.
         View decor = window.getDecorView();
@@ -35,12 +35,7 @@ final class SystemBars {
         window.setStatusBarContrastEnforced(false);
         window.setNavigationBarContrastEnforced(false);
 
-        // With both bars hidden, this window itself draws the shade instead of MenuHost's
-        // attached panel. It must extend across the cutout strip as well.
         if (Build.VERSION.SDK_INT < 30) {
-            WindowManager.LayoutParams attrs = window.getAttributes();
-            attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            window.setAttributes(attrs);
             int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             int flags = decor.getSystemUiVisibility() & ~light;
             int mode = decor.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -52,7 +47,7 @@ final class SystemBars {
                         | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
             }
             decor.setSystemUiVisibility(flags);
-            return false;
+            return;
         }
 
         // Capture the display state before focus changes. Insets delivered to the panel
@@ -65,19 +60,14 @@ final class SystemBars {
             if (before.isVisible(status)) hidden &= ~status;
             if (before.isVisible(navigation)) hidden &= ~navigation;
         }
-        // Keep the owner out of visible bar regions. Android can then use the underlying
-        // window's appearance separately for each bar. MenuHost draws across both.
+        // Keep the owner clear of both bar regions even while they are hidden. A reused
+        // assistant window must not claim their colors on the way out of a game.
         int visible = (status | navigation) & ~hidden;
         window.setDecorFitsSystemWindows(false);
         WindowManager.LayoutParams attrs = window.getAttributes();
-        // Reset BOTH paths on every show: Android reuses the voice window after a game.
-        // Only the window drawing the shade should extend under the cutout.
-        boolean separatePanel = visible != 0;
-        attrs.layoutInDisplayCutoutMode = separatePanel
-                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        attrs.setFitInsetsTypes(separatePanel ? visible | WindowInsets.Type.displayCutout() : 0);
-        attrs.setFitInsetsIgnoringVisibility(separatePanel);
+        attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+        attrs.setFitInsetsTypes(status | navigation | WindowInsets.Type.displayCutout());
+        attrs.setFitInsetsIgnoringVisibility(true);
         attrs.setFitInsetsSides(WindowInsets.Side.all());
         window.setAttributes(attrs);
         WindowInsetsController controller = window.getInsetsController();
@@ -87,6 +77,5 @@ final class SystemBars {
         // Android reuses the assistant window across games and the home screen.
         if (hidden != 0) controller.hide(hidden);
         if (visible != 0) controller.show(visible);
-        return separatePanel;
     }
 }

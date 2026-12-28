@@ -82,6 +82,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         super.onDetachedFromWindow();
     }
     void dispose() {
+        if (disposed) return;
         disposed = true;
         displays.unregisterDisplayListener(this);
         if (torch != null) torch.release();

@@ -1,6 +1,8 @@
 package app.tenpowermenu;
 
 import android.graphics.PixelFormat;
+import android.os.Build;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -16,9 +18,8 @@ final class MenuHost extends FrameLayout {
     MenuHost(Window window, Runnable dismiss) {
         super(window.getContext());
         manager = window.getWindowManager();
-        boolean separatePanel = SystemBars.apply(window);
+        SystemBars.apply(window);
         panel = new Panel(getContext(), dismiss);
-        if (!separatePanel) addView(panel);
     }
 
     @Override protected void onAttachedToWindow() {
@@ -29,8 +30,14 @@ final class MenuHost extends FrameLayout {
                 FLAG_LAYOUT_IN_SCREEN | FLAG_NOT_FOCUSABLE | FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         lp.token = getWindowToken();
-        lp.setFitInsetsTypes(0);
-        lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (Build.VERSION.SDK_INT >= 30) {
+            lp.setFitInsetsTypes(0);
+            lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        } else {
+            lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            lp.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        }
         lp.setTitle("TenPowerMenu panel");
         try {
             manager.addView(panel, lp);
