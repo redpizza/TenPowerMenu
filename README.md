@@ -1,12 +1,26 @@
-# TenPowerMenu
+# TenPowerMenu 0.2
 
-Android 10 以降向けの試作版。ホーム画面のアイコンで開き、枠外タップか戻る操作で閉じます。物理キーの割り当ては変更しません。
+Android 10 以降向けの試作版。アイコンをタップして開き、背景のタップか戻る操作で閉じます。背景を長押しするか、ホームのアイコンを長押しして「TenPowerMenu の設定」を選ぶと、各ボタンの表示を切り替えられます。
 
-電源を切る・再起動はどちらも標準電源メニューを開きます。スクリーンショットは端末の撮影機能を呼び出します。これらの操作を使う場合のみ、設定のユーザー補助で TenPowerMenu を有効にしてください。緊急通報は通常の電話ダイヤルを開くだけです。
+## 電源ボタンで開く
+
+1. TenPowerMenu の設定から「アシスタントの設定」を開き、既定のデジタル アシスタントに TenPowerMenu を選びます。以前のアシスタントへの呼び出しが置き換わります。
+2. 端末の設定で、電源ボタンの長押しにデジタル アシスタントを割り当てます。対応状況や設定名は機種により異なります。
+
+Android 12 以降では VoiceInteractionSession のウィンドウ内にメニューを表示します。画面情報やスクリーンショットの提供は無効化し、音声認識や録音は行いません。重ねて表示する権限は不要です。Android 10・11 は ACTION_ASSIST で通常の画面を開きます。ランチャーや端末独自の演出は残ることがあります。
+
+背景は300ミリ秒で暗転し、メニューは画面外から移動します。縦は右端、通常の縦長スマホの横向き90°は上端、270°は下端で緊急通報を含めて逆順です。
+
+## ボタン
+
+- 電源メニューとスクリーンショットはユーザー補助サービスを使います。必要な場合だけ端末の「ユーザー補助」で TenPowerMenu を有効にします。
+- フラッシュライトは背面ライトを切り替えます。カメラ使用中などは動作しない場合があります。緊急通報は通常の電話ダイヤルを開きます。
+- Root 権限を使う場合は設定で明示的にオンにします。su で UID 0 を確認すると、電源メニューの代わりに「電源を切る」「再起動」を個別に設定できます。許可を取り消した場合は設定もオフにしてください。
+- 再起動を長押しするとセーフモードとブートローダーを選べます。いずれの電源操作も確認後に実行します。ブートローダーから通常起動に戻るには端末側での操作が必要です。セーフモードは内部 API のため機種依存です。失敗時に別の再起動方法へ切り替える処理はありません。
 
 ## Windows でのビルド
 
-JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ .tools 直下に展開し、./build.ps1 を実行します。出力は out/TenPowerMenu.apk です。更新用のデバッグ署名鍵 .tools/debug.jks はローカルに保持してください。
+JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ .tools 直下に展開し、./build.ps1 を実行します。ビルド時にボタンの表示と順序のテストも実行します。出力は out/TenPowerMenu.apk です。更新用のデバッグ署名鍵 .tools/debug.jks はローカルに保持してください。
 
 - https://dl.google.com/android/repository/build-tools_r35_windows.zip
 - https://dl.google.com/android/repository/platform-35_r02.zip
@@ -15,4 +29,4 @@ JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ 
 
 [AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。位置は中央寄せに簡略化し、日本語ラベル用に幅を調整しています。
 
-メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled 24px 版（power_settings_new、restart_alt、screenshot、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)
+メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled 24px 版（power_settings_new、restart_alt、screenshot、flashlight_on、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)

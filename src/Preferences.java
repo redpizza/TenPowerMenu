@@ -1,0 +1,22 @@
+package app.tenpowermenu;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import java.util.List;
+
+final class Preferences {
+    private final SharedPreferences prefs;
+    final boolean flash;
+    Preferences(Context context) {
+        prefs = context.getSharedPreferences("menu", Context.MODE_PRIVATE);
+        flash = context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
+    }
+    boolean root() { return prefs.getBoolean("root", false); }
+    void root(boolean on) { prefs.edit().putBoolean("root", on).apply(); }
+    boolean enabled(Item item) { return prefs.getBoolean(item.name(), true); }
+    void enable(Item item, boolean on) { prefs.edit().putBoolean(item.name(), on).apply(); }
+    List<Item> items(boolean reverse) {
+        return Item.visible(root(), flash, reverse, this::enabled);
+    }
+}

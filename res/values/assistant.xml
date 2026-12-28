@@ -1,0 +1,4 @@
+<resources>
+    <bool name="use_session">false</bool>
+    <bool name="use_assist_activity">true</bool>
+</resources>

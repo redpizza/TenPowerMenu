@@ -1,4 +1,5 @@
 <resources>
+ <string name="options">TenPowerMenu の設定</string>
  <string name="details">ボタンを押したときに標準の電源メニューを開くか、端末のスクリーンショット機能を呼び出します。アプリは画面の内容を読み取ったり送信したりしません。</string>
  <style name="MenuTheme" parent="android:style/Theme.Material.Light.NoActionBar">
   <item name="android:windowIsTranslucent">true</item>
