@@ -5,7 +5,7 @@ import android.os.Build;
 import android.os.Bundle;
 
 public final class Menu extends Activity {
-    private Panel panel;
+    private MenuHost panel;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -14,8 +14,7 @@ public final class Menu extends Activity {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
         }
         overridePendingTransition(0, 0);
-        SystemBars.apply(getWindow());
-        panel = new Panel(this, () -> {
+        panel = new MenuHost(getWindow(), () -> {
             finish();
             overridePendingTransition(0, 0);
         });

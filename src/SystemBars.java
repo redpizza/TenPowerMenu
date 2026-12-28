@@ -1,5 +1,6 @@
 package app.tenpowermenu;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
@@ -20,7 +21,8 @@ final class SystemBars {
                 WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
     }
 
-    static void apply(Window window) {
+    /** Returns true if visible bars require a separate full-screen panel. */
+    static boolean apply(Window window) {
         boolean force = new Preferences(window.getContext()).hideBars();
         // Install the decor first: the voice session theme supplies translucent bar flags.
         View decor = window.getDecorView();
@@ -34,8 +36,10 @@ final class SystemBars {
         window.setNavigationBarContrastEnforced(false);
 
         if (Build.VERSION.SDK_INT < 30) {
-            int flags = decor.getSystemUiVisibility()
-                    & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags = decor.getSystemUiVisibility() & ~light;
+            int mode = decor.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (mode != Configuration.UI_MODE_NIGHT_YES) flags |= light;
             flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
             if (force) {
@@ -43,7 +47,7 @@ final class SystemBars {
                         | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
             }
             decor.setSystemUiVisibility(flags);
-            return;
+            return false;
         }
 
         // Capture the display state before focus changes. Insets delivered to the panel
@@ -56,17 +60,21 @@ final class SystemBars {
             if (before.isVisible(status)) hidden &= ~status;
             if (before.isVisible(navigation)) hidden &= ~navigation;
         }
-        // The shade fills the entire window. Panel applies insets only to the buttons.
+        // Keep the owner out of visible bar regions. Android can then use the underlying
+        // window's appearance separately for each bar. MenuHost draws across both.
+        int visible = (status | navigation) & ~hidden;
         window.setDecorFitsSystemWindows(false);
+        WindowManager.LayoutParams attrs = window.getAttributes();
+        attrs.setFitInsetsTypes(visible);
+        attrs.setFitInsetsSides(WindowInsets.Side.all());
+        window.setAttributes(attrs);
         WindowInsetsController controller = window.getInsetsController();
-        controller.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
         controller.setSystemBarsBehavior(hidden != 0
                 ? WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 : WindowInsetsController.BEHAVIOR_DEFAULT);
         // Android reuses the assistant window across games and the home screen.
-        int visible = (status | navigation) & ~hidden;
         if (hidden != 0) controller.hide(hidden);
         if (visible != 0) controller.show(visible);
+        return visible != 0;
     }
 }
