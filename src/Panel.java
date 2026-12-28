@@ -132,7 +132,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         geometry = new MenuGeometry(cfg.smallestScreenWidthDp, getResources().getDisplayMetrics().density);
         MenuGeometry g = geometry;
         int available = wide ? cfg.screenWidthDp : cfg.screenHeightDp;
-        int groups = items.size() > 1 && items.contains(Item.EMERGENCY) ? 2 : 1;
+        int groups = Item.groupCount(items);
         int room = dp(available - 80) - 2 * groups * g.inset - (groups - 1) * g.groupGap;
         int step = Math.min(g.step, Math.max(dp(48), room / Math.max(1, items.size())));
         LinearLayout box = null;

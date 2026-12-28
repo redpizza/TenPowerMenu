@@ -1,4 +1,4 @@
-# TenPowerMenu 0.3.10
+# TenPowerMenu 0.3.11
 
 Android 10 以降向けの試作版。ランチャーにはアイコンを表示しません。デジタル アシスタントから呼び出し、背景のタップか戻る操作で閉じます。背景を長押しすると設定が開きます。
 
@@ -29,6 +29,8 @@ Android 11 以降では、表示直前のステータスバーとナビゲーシ
 
 ## ボタン
 
+- 設定の「表示するボタン」では、メニューと同じスタイルのアイコンを確認しながら上下の矢印で順番を変更できます。「並び順を初期状態に戻す」は表示・非表示を維持します。緊急通報はどの位置でも独立した枠に表示します。
+- ライトボタンで点灯・消灯の操作が成功したときに 30ms の振動を要求します。振動の有無や強さは端末と触覚フィードバックの設定によって変わります。
 - 電源メニューとスクリーンショットはユーザー補助サービスを使います。必要な場合だけ端末の「ユーザー補助」で TenPowerMenu を有効にします。
 - 「画面の保存」はメニューの終了アニメーション後、通常は 180ms 待ってから撮影を要求します。両方のバーを隠す設定がオンの場合と、Android 11 以降でどちらかのバーが非表示または状態不明の場合は、バーが戻る時間を見込んで 600ms 待ちます。ゲームなどで非表示のバーを強制表示することはありません。
 - 消灯中は「ライト」、点灯中は斜線入りのアイコンと「ライトを消す」を表示します。初期設定ではボタンの表示を保ったまま閉じ、次に開いたときに点灯状態を反映します。「ライト操作後もメニューを開いたままにする」をオンにすると、点灯・消灯に合わせてラベルとアイコンがすぐに変わり、続けて操作できます。カメラ使用中などは動作しない場合があります。
@@ -46,4 +48,4 @@ JDK 21 と PowerShell 7 を使用。環境変数 `ANDROID_HOME` に Android SDK 
 
 [AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_grid_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。Pixel 4a（Android 10、440dpi）の縦画面で、上余白 330px ＋ 切り欠き 136px ＋ 枠の上マージン 22px で純正画像と同じ上端 488px を確認しました。寸法は values-sw320dp、values-sw392dp、values-sw410dp の定義を使用しています。
 
-メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、bug_report、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)
+メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled・Outlined・Rounded 各 24px 版（settings_power、power_settings_new、restart_alt、bug_report、screenshot、flashlight_on、flashlight_off、emergency）を VectorDrawable に変換して使用しています。並べ替えの矢印は同じく keyboard_arrow_up の Filled 版です。[Apache License 2.0](assets/material-icons-license.txt)

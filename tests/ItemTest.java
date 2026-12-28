@@ -20,7 +20,7 @@ public final class ItemTest {
                 expected.add(EMERGENCY);
                 List<Item> defaults = new ArrayList<>(expected);
                 defaults.remove(BUGREPORT);
-                if (!defaults.equals(visible(root, flash, false, Item::defaultEnabled)))
+                if (!defaults.equals(visible(Item.order(""), root, flash, false, Item::defaultEnabled)))
                     throw new AssertionError("Incorrect initial buttons");
                 for (int mask = 0; mask < (1 << values().length); mask++) {
                     EnumSet<Item> enabled = EnumSet.noneOf(Item.class);
@@ -31,7 +31,7 @@ public final class ItemTest {
                     order.retainAll(enabled);
                     for (boolean reverse : new boolean[]{false, true}) {
                         if (reverse) Collections.reverse(order);
-                        List<Item> actual = visible(root, flash, reverse, enabled::contains);
+                        List<Item> actual = visible(Item.order(""), root, flash, reverse, enabled::contains);
                         if (!order.equals(actual)) throw new AssertionError(order + " != " + actual);
                         cases++;
                     }
@@ -39,5 +39,26 @@ public final class ItemTest {
             }
         }
         System.out.println("Menu order and visibility: " + cases + " cases passed");
+        List<Item> custom = Item.order("LIGHT,EMERGENCY,OFF,POWER,OLD,OFF,SCREENSHOT");
+        if (!custom.equals(List.of(LIGHT, EMERGENCY, OFF, POWER, SCREENSHOT, RESTART, BUGREPORT)))
+            throw new AssertionError("Invalid or missing entries: " + custom);
+        if (!visible(custom, true, true, false, Item::defaultEnabled)
+                .equals(List.of(LIGHT, EMERGENCY, OFF, SCREENSHOT, RESTART))
+                || !visible(custom, false, true, true, Item::defaultEnabled)
+                .equals(List.of(SCREENSHOT, POWER, EMERGENCY, LIGHT)))
+            throw new AssertionError("Saved order lost");
+        for (int mask = 0; mask < (1 << values().length); mask++) {
+            int enabled = mask;
+            List<Item> shown = visible(custom, true, true, false,
+                    i -> (enabled & (1 << i.ordinal())) != 0);
+            int groups = 0;
+            Item previous = null;
+            for (Item item : shown) {
+                if (previous == null || previous == EMERGENCY || item == EMERGENCY) groups++;
+                previous = item;
+            }
+            if (groupCount(shown) != groups) throw new AssertionError("Groups: " + shown);
+        }
+        System.out.println("Custom order, rotation, missing entries and emergency groups passed");
     }
 }

@@ -2,6 +2,7 @@ package app.tenpowermenu;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -14,9 +15,19 @@ enum Item {
     boolean defaultEnabled() { return this != BUGREPORT; }
     boolean requiresRoot() { return this == OFF || this == RESTART || this == BUGREPORT; }
 
-    static List<Item> visible(boolean root, boolean flash, boolean reverse, Predicate<Item> enabled) {
+    static List<Item> order(String saved) {
+        LinkedHashSet<Item> order = new LinkedHashSet<>();
+        for (String name : saved.split(",")) {
+            for (Item item : values()) if (item.name().equals(name)) order.add(item);
+        }
+        Collections.addAll(order, values());
+        return new ArrayList<>(order);
+    }
+
+    static List<Item> visible(List<Item> order, boolean root, boolean flash, boolean reverse,
+                              Predicate<Item> enabled) {
         List<Item> items = new ArrayList<>();
-        for (Item item : values()) {
+        for (Item item : order) {
             if (item == POWER && root) continue;
             if (item.requiresRoot() && !root) continue;
             if (item == LIGHT && !flash) continue;
@@ -24,5 +35,11 @@ enum Item {
         }
         if (reverse) Collections.reverse(items);
         return items;
+    }
+
+    static int groupCount(List<Item> items) {
+        int at = items.indexOf(EMERGENCY);
+        if (at < 0) return items.isEmpty() ? 0 : 1;
+        return 1 + (at > 0 ? 1 : 0) + (at + 1 < items.size() ? 1 : 0);
     }
 }
