@@ -1,4 +1,4 @@
-# TenPowerMenu 0.2.2
+# TenPowerMenu 0.2.3
 
 Android 10 以降向けの試作版。アイコンをタップして開き、背景のタップか戻る操作で閉じます。背景を長押しするか、ホームのアイコンを長押しして「TenPowerMenu の設定」を選ぶと、各ボタンの表示を切り替えられます。
 
@@ -35,4 +35,4 @@ JDK 21 と PowerShell 7 を使用。以下の Google 配布 ZIP をそれぞれ 
 
 [AOSP Android 10 SystemUI](https://android.googlesource.com/platform/frameworks/base/+/android-10.0.0_r1/packages/SystemUI/) の global_actions_column.xml、global_actions_item.xml、GlobalActionsColumnLayout.java、GlobalActionsDialog.java を参照。位置は中央寄せに簡略化し、日本語ラベル用に幅を調整しています。
 
-メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled 24px 版（power_settings_new、restart_alt、screenshot、flashlight_on、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)
+メニューのアイコンには [Google Material Icons](https://github.com/google/material-design-icons) の Filled 24px 版（settings_power、power_settings_new、restart_alt、screenshot、flashlight_on、emergency）を VectorDrawable に変換して使用しています。[Apache License 2.0](assets/material-icons-license.txt)

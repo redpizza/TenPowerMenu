@@ -155,6 +155,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     }
     private int icon(Item item) {
         switch (item) {
+            case POWER: return R.drawable.ic_settings_power;
             case RESTART: return R.drawable.ic_restart_alt;
             case SCREENSHOT: return R.drawable.ic_screenshot;
             case LIGHT: return R.drawable.ic_flashlight_on;
