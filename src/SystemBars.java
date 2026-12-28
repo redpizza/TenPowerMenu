@@ -11,6 +11,15 @@ import android.view.WindowManager;
 final class SystemBars {
     private SystemBars() {}
 
+    static boolean hasHiddenBar(View view, boolean forceHidden) {
+        if (forceHidden) return true;
+        if (Build.VERSION.SDK_INT < 30) return false;
+        WindowInsets insets = view.getRootWindowInsets();
+        // isVisible returns true only when both requested types are visible.
+        return insets == null || !insets.isVisible(
+                WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+    }
+
     static void apply(Window window) {
         boolean force = new Preferences(window.getContext()).hideBars();
         // Install the decor first: the voice session theme supplies translucent bar flags.

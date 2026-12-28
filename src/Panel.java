@@ -15,6 +15,9 @@ import java.util.List;
 import static android.view.ViewGroup.LayoutParams.*;
 
 final class Panel extends FrameLayout implements DisplayManager.DisplayListener {
+    private static final int ACTION_DELAY_MS = 180;
+    // Allow for window dismissal and the system bars' return animation (up to 500 ms in AOSP).
+    private static final int CAPTURE_AFTER_BARS_MS = 600;
     private final Runnable dismiss;
     private final Preferences prefs;
     private final IconStyle icons;
@@ -265,7 +268,12 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                     ask(item.label, getResources().getString(R.string.details)
                             + "\n\nユーザー補助で TenPowerMenu をオンにしてください。");
                     choice("設定を開く", () -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-                } else close(() -> service.runAction(item == Item.SCREENSHOT));
+                } else {
+                    boolean capture = item == Item.SCREENSHOT;
+                    int delay = capture && SystemBars.hasHiddenBar(this, prefs.hideBars())
+                            ? CAPTURE_AFTER_BARS_MS : ACTION_DELAY_MS;
+                    close(() -> service.runAction(capture), delay);
+                }
         }
     }
 
@@ -357,6 +365,9 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         else close(null);
     }
     private void close(Runnable action) {
+        close(action, ACTION_DELAY_MS);
+    }
+    private void close(Runnable action, int delayMs) {
         if (closing || disposed) return;
         closing = true;
         // Freeze the outgoing button. The next panel subscribes to the current torch state.
@@ -366,7 +377,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         shade.animate().alpha(0).setDuration(300).setInterpolator(MenuGeometry::exit).withEndAction(() -> {
             if (disposed) return;
             dismiss.run();
-            if (action != null) main.postDelayed(action,180);
+            if (action != null) main.postDelayed(action, delayMs);
         });
     }
 }
