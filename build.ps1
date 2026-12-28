@@ -1,0 +1,21 @@
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$bt = '.tools/android-15'
+$jar = '.tools/android-35/android.jar'
+function Invoke-BuildTool($executable) {
+    & $executable @args
+    if ($LASTEXITCODE) { throw "$executable failed" }
+}
+New-Item -ItemType Directory -Force out/compiled | Out-Null
+Invoke-BuildTool "$bt/aapt2.exe" compile --dir res -o out/res.zip
+Invoke-BuildTool "$bt/aapt2.exe" link -A assets --java out -I $jar --manifest AndroidManifest.xml -o out/base.apk out/res.zip
+Invoke-BuildTool javac --release 11 -encoding UTF-8 -classpath $jar -d out/compiled src/Menu.java src/Actions.java out/app/tenpowermenu/R.java
+Invoke-BuildTool jar cf out/code.jar -C out/compiled .
+Invoke-BuildTool java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $jar --min-api 29 --output out out/code.jar
+Invoke-BuildTool jar uf out/base.apk -C out classes.dex
+Invoke-BuildTool "$bt/zipalign.exe" -f 4 out/base.apk out/aligned.apk
+if (!(Test-Path .tools/debug.jks)) {
+    Invoke-BuildTool keytool -genkeypair -keystore .tools/debug.jks -storepass android -keypass android -alias debug -dname CN=TenPowerMenu -keyalg RSA -validity 10000
+}
+Invoke-BuildTool java -jar "$bt/lib/apksigner.jar" sign --ks .tools/debug.jks --ks-pass pass:android --out out/TenPowerMenu.apk out/aligned.apk
+Invoke-BuildTool java -jar "$bt/lib/apksigner.jar" verify --verbose out/TenPowerMenu.apk
