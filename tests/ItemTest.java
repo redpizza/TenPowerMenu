@@ -60,5 +60,24 @@ public final class ItemTest {
             if (groupCount(shown) != groups) throw new AssertionError("Groups: " + shown);
         }
         System.out.println("Custom order, rotation, missing entries and emergency groups passed");
+        int moves = 0;
+        for (boolean root : new boolean[]{false, true}) {
+            for (boolean flash : new boolean[]{false, true}) {
+                List<Item> rows = visible(custom, root, flash, false, i -> true);
+                for (int from = 0; from < rows.size(); from++) {
+                    for (int to = 0; to < rows.size(); to++) {
+                        List<Item> saved = Item.order(move(custom, rows, from, to));
+                        List<Item> actual = visible(saved, root, flash, false, i -> true);
+                        List<Item> expected = new ArrayList<>(rows);
+                        Collections.rotate(expected.subList(Math.min(from, to), Math.max(from, to) + 1),
+                                from < to ? -1 : 1);
+                        if (!actual.equals(expected) || !Item.order(move(saved, actual, to, from)).equals(custom))
+                            throw new AssertionError("Move " + from + " to " + to + ": " + saved);
+                        moves++;
+                    }
+                }
+            }
+        }
+        System.out.println("Move and restore: " + moves + " cases passed");
     }
 }

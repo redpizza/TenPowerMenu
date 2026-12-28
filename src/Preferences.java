@@ -3,7 +3,6 @@ package app.tenpowermenu;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import java.util.Collections;
 import java.util.List;
 
 final class Preferences {
@@ -36,15 +35,8 @@ final class Preferences {
     boolean enabled(Item item) { return prefs.getBoolean(item.name(), item.defaultEnabled()); }
     void enable(Item item, boolean on) { prefs.edit().putBoolean(item.name(), on).apply(); }
     private List<Item> order() { return Item.order(prefs.getString("order", "")); }
-    void swap(Item a, Item b) {
-        List<Item> order = order();
-        Collections.swap(order, order.indexOf(a), order.indexOf(b));
-        StringBuilder saved = new StringBuilder();
-        for (Item item : order) {
-            if (saved.length() > 0) saved.append(',');
-            saved.append(item.name());
-        }
-        prefs.edit().putString("order", saved.toString()).apply();
+    void move(List<Item> shown, int from, int to) {
+        prefs.edit().putString("order", Item.move(order(), shown, from, to)).apply();
     }
     void resetOrder() { prefs.edit().remove("order").apply(); }
     List<Item> configurableItems() {

@@ -14,12 +14,13 @@ public final class Options extends Activity {
     private Preferences prefs;
     private LinearLayout rows;
     private LinearLayout buttonRows;
+    private ScrollView scroll;
     private boolean checking;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Preferences(this);
-        ScrollView scroll = new ScrollView(this);
+        scroll = new ScrollView(this);
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setPadding(dp(20), dp(8), dp(20), dp(24));
@@ -152,6 +153,11 @@ public final class Options extends Activity {
     private void renderButtons() {
         buttonRows.removeAllViews();
         List<Item> items = prefs.configurableItems();
+        ButtonDrag drag = new ButtonDrag(buttonRows, scroll, (from, to) -> {
+            prefs.move(items, from, to);
+            renderButtons();
+            buttonRows.getChildAt(to).announceForAccessibility(items.get(from).label + "、" + (to + 1) + "番目");
+        });
         IconStyle style = prefs.iconStyle();
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -166,29 +172,16 @@ public final class Options extends Activity {
                     ? ColorStateList.valueOf(night ? 0xfff28b82 : 0xffc5221f) : s.getTextColors());
             s.setOnCheckedChangeListener((button, on) -> prefs.enable(item, on));
             row.addView(s, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            addArrow(row, items, i, -1, s.getTextColors());
-            addArrow(row, items, i, 1, s.getTextColors());
+            ImageButton handle = new ImageButton(this, null, android.R.attr.borderlessButtonStyle);
+            handle.setImageResource(R.drawable.ic_drag_handle);
+            handle.setImageTintList(s.getTextColors());
+            handle.setPadding(0, 0, 0, 0);
+            handle.setContentDescription(item.label + "の並べ替え");
+            handle.setOnTouchListener(drag);
+            handle.setOnClickListener(drag);
+            row.addView(handle, dp(48), dp(48));
             buttonRows.addView(row);
         }
-    }
-
-    private void addArrow(LinearLayout row, List<Item> items, int index, int direction, ColorStateList tint) {
-        Item item = items.get(index);
-        int target = index + direction;
-        ImageButton arrow = new ImageButton(this, null, android.R.attr.borderlessButtonStyle);
-        arrow.setImageResource(R.drawable.ic_keyboard_arrow_up);
-        arrow.setImageTintList(tint);
-        arrow.setPadding(0, 0, 0, 0);
-        if (direction > 0) arrow.setRotation(180);
-        arrow.setContentDescription(item.label + (direction < 0 ? "を上へ移動" : "を下へ移動"));
-        arrow.setEnabled(target >= 0 && target < items.size());
-        if (!arrow.isEnabled()) arrow.setAlpha(0.3f);
-        arrow.setOnClickListener(v -> {
-            prefs.swap(item, items.get(target));
-            renderButtons();
-            buttonRows.getChildAt(target).announceForAccessibility(item.label + "、" + (target + 1) + "番目");
-        });
-        row.addView(arrow, dp(48), dp(48));
     }
 
     private void render() {
@@ -235,7 +228,7 @@ public final class Options extends Activity {
             note("通常は端末標準の電源メニューを開きます。Root をオンにすると su に許可を求めます。", false);
         }
         note("表示するボタン", true);
-        note("上下の矢印でボタンの順番を変更できます。", false);
+        note("右のつまみを上下にドラッグして並べ替えます。タップすると1つずつ移動できます。", false);
         buttonRows = new LinearLayout(this);
         buttonRows.setOrientation(LinearLayout.VERTICAL);
         rows.addView(buttonRows);
