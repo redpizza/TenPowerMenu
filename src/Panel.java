@@ -80,7 +80,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         displays.unregisterDisplayListener(this);
         if (torch != null) torch.release();
         shade.animate().cancel();
-        if (strip != null) strip.animate().cancel();
+        if (strip != null) cancelStripAnimation();
     }
     public void onDisplayAdded(int id) {}
     public void onDisplayRemoved(int id) {}
@@ -110,7 +110,10 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     void refresh() {
         if (disposed || closing || getDisplay() == null) return;
         if (torch != null) torch.release();
-        if (strip != null) removeView(strip);
+        if (strip != null) {
+            cancelStripAnimation();
+            removeView(strip);
+        }
         clearPrompt();
         Configuration cfg = getResources().getConfiguration();
         rotation = getDisplay().getRotation();
@@ -133,6 +136,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
             if (box == null || emergency) {
                 box = row(wide);
                 styleBox(box, emergency);
+                box.setAlpha(0);
                 int x = wide ? g.inset : g.side;
                 int y = wide ? g.side : g.inset;
                 box.setPadding(x, y, x, y);
@@ -152,7 +156,6 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                            : (prefs.left() ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP;
         pos.setMargins(dp(4),dp(4),dp(4),dp(4));
         strip.setVisibility(INVISIBLE);
-        strip.setAlpha(0);
         addView(strip, pos);
         requestApplyInsets();
         strip.addOnLayoutChangeListener(new OnLayoutChangeListener() {
@@ -162,13 +165,26 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                 v.setTranslationX(offsetX());
                 v.setTranslationY(offsetY());
                 v.setVisibility(VISIBLE);
-                v.animate().alpha(1).translationX(0).translationY(0).setDuration(300)
-                        .setInterpolator(enter);
+                animateStrip(true, enter);
             }
         });
         if (items.isEmpty()) {
             ask("表示するボタンがありません", "設定でボタンを選んでください。");
             choice("設定を開く", this::settings);
+        }
+    }
+
+    private void cancelStripAnimation() {
+        strip.animate().cancel();
+        for (int i = 0; i < strip.getChildCount(); i++) strip.getChildAt(i).animate().cancel();
+    }
+
+    private void animateStrip(boolean opening, android.animation.TimeInterpolator curve) {
+        // Fading the whole strip creates a bounded layer that crops the groups' shadows.
+        strip.animate().translationX(opening ? 0 : offsetX()).translationY(opening ? 0 : offsetY())
+                .setDuration(300).setInterpolator(curve);
+        for (int i = 0; i < strip.getChildCount(); i++) {
+            strip.getChildAt(i).animate().alpha(opening ? 1 : 0).setDuration(300).setInterpolator(curve);
         }
     }
 
@@ -350,8 +366,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         // Freeze the outgoing button. The next panel subscribes to the current torch state.
         if (torch != null) torch.release();
         if (prompt != null) prompt.animate().alpha(0).setDuration(200);
-        strip.animate().alpha(0).translationX(offsetX()).translationY(offsetY()).setDuration(300)
-                .setInterpolator(MenuGeometry::exit);
+        animateStrip(false, MenuGeometry::exit);
         shade.animate().alpha(0).setDuration(300).setInterpolator(MenuGeometry::exit).withEndAction(() -> {
             if (disposed) return;
             dismiss.run();
