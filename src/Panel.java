@@ -32,6 +32,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
 
     Panel(Context context, Runnable dismiss) {
         super(context);
+        // Let the elevated groups cast shadows beyond the tightly wrapped strip.
+        setClipChildren(false);
         this.dismiss = dismiss;
         prefs = new Preferences(context);
         detected = prefs.position() < 0 ? DeviceStyle.powerCenter(context) : 0;
