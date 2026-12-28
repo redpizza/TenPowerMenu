@@ -71,6 +71,11 @@ public final class Options extends Activity {
         toggle("メニュー表示中は両方のバーを隠す", prefs.hideBars())
                 .setOnCheckedChangeListener((button, on) -> prefs.hideBars(on));
         note("通常は呼び出し前の表示状態に合わせます。ゲーム中にステータスバーやナビゲーションバーが出る場合はオンにしてください。", false);
+        if (prefs.flash) {
+            note("フラッシュライト", true);
+            toggle("ライト操作後もメニューを開いたままにする", prefs.keepOpenAfterTorch())
+                    .setOnCheckedChangeListener((button, on) -> prefs.keepOpenAfterTorch(on));
+        }
         note("電源操作", true);
         Switch root = toggle(checking ? "Root 権限を確認中…" : "Root 権限を使う", prefs.root());
         root.setEnabled(!checking);

@@ -206,7 +206,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
             case RESTART: confirm(RootPower.Mode.REBOOT); return;
             case EMERGENCY: open(new Intent(Intent.ACTION_DIAL)); return;
             case LIGHT:
-                if (torch.toggle()) close(null);
+                if (torch.toggle() && !prefs.keepOpenAfterTorch()) close(null);
                 return;
             default:
                 Actions service = Actions.active;

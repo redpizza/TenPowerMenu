@@ -16,6 +16,8 @@ final class Preferences {
     void root(boolean on) { prefs.edit().putBoolean("root", on).apply(); }
     boolean hideBars() { return prefs.getBoolean("hideBars", false); }
     void hideBars(boolean on) { prefs.edit().putBoolean("hideBars", on).apply(); }
+    boolean keepOpenAfterTorch() { return prefs.getBoolean("keepOpenAfterTorch", false); }
+    void keepOpenAfterTorch(boolean on) { prefs.edit().putBoolean("keepOpenAfterTorch", on).apply(); }
     boolean enabled(Item item) { return prefs.getBoolean(item.name(), true); }
     void enable(Item item, boolean on) { prefs.edit().putBoolean(item.name(), on).apply(); }
     List<Item> items(boolean reverse) {
