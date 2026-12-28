@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 
 enum Item {
     POWER("電源メニュー"), OFF("電源を切る"), RESTART("再起動"),
-    SCREENSHOT("画面の保存"), LIGHT("フラッシュライト"), EMERGENCY("緊急通報");
+    SCREENSHOT("画面の保存"), LIGHT("ライト"), EMERGENCY("緊急通報");
 
     final String label;
     Item(String label) { this.label = label; }

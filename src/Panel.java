@@ -254,6 +254,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         label.setSelected(true);
         key.addView(label, g.cell, WRAP_CONTENT);
         if (item == Item.LIGHT) torch = new Torch(getContext(), on -> {
+            image.setImageResource(on ? R.drawable.ic_flashlight_off : R.drawable.ic_flashlight_on);
             image.setImageTintList(ColorStateList.valueOf(on ? (night ? 0xffffd54f : 0xffb06000) : color));
             label.setText(on ? "ライトを消す" : item.label);
         });
