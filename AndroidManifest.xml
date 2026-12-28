@@ -1,15 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.tenpowermenu" android:versionCode="16" android:versionName="0.3.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.tenpowermenu" android:versionCode="17" android:versionName="0.3.8">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
  <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
  <queries><package android:name="com.android.systemui"/></queries>
  <application android:label="TenPowerMenu" android:icon="@drawable/logo" android:theme="@style/MenuTheme" android:allowBackup="false">
-  <activity android:name=".Menu" android:exported="true" android:excludeFromRecents="true" android:launchMode="singleTop" android:enableOnBackInvokedCallback="false">
-   <intent-filter>
-    <action android:name="android.intent.action.MAIN"/>
-    <category android:name="android.intent.category.LAUNCHER"/>
-   </intent-filter>
-   <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
-  </activity>
+  <activity android:name=".Menu" android:exported="true" android:excludeFromRecents="true" android:launchMode="singleTop" android:enableOnBackInvokedCallback="false"/>
   <activity-alias android:name=".Assist" android:targetActivity=".Menu" android:exported="true" android:enabled="@bool/use_assist_activity">
    <intent-filter>
     <action android:name="android.intent.action.ASSIST"/>
@@ -17,7 +11,12 @@
    </intent-filter>
   </activity-alias>
   <activity android:name=".Options" android:theme="@android:style/Theme.DeviceDefault.DayNight"
-      android:label="@string/options" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="app.tenpowermenu.settings"/>
+      android:label="@string/options" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="app.tenpowermenu.settings">
+   <intent-filter>
+    <action android:name="android.intent.action.APPLICATION_PREFERENCES"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+   </intent-filter>
+  </activity>
   <service android:name=".Assistant" android:enabled="@bool/use_session" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
    <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
    <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant"/>
