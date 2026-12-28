@@ -284,6 +284,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private void close(Runnable action) {
         if (closing || disposed) return;
         closing = true;
+        // Freeze the outgoing button. The next panel subscribes to the current torch state.
+        if (torch != null) torch.release();
         if (prompt != null) prompt.animate().alpha(0).setDuration(200);
         strip.animate().translationX(offsetX()).translationY(offsetY()).setDuration(300)
                 .setInterpolator(new PathInterpolator(0.4f,0,1,1));
