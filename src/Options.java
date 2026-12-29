@@ -1,6 +1,7 @@
 package app.tenpowermenu;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -11,6 +12,8 @@ import android.widget.*;
 import java.util.List;
 
 public final class Options extends Activity {
+    // This action is available on some devices but has no public SDK constant.
+    private static final String POWER_MENU_SETTINGS = "android.settings.ACTION_POWER_MENU_SETTINGS";
     private Preferences prefs;
     private LinearLayout rows;
     private LinearLayout buttonRows;
@@ -63,9 +66,24 @@ public final class Options extends Activity {
         b.setText(title);
         b.setOnClickListener(v -> {
             try { startActivity(new Intent(action)); }
-            catch (ActivityNotFoundException e) { toast("端末の設定から開いてください"); }
+            catch (ActivityNotFoundException | SecurityException e) {
+                if (POWER_MENU_SETTINGS.equals(action)) showPowerSettingsHelp();
+                else toast("端末の設定から開いてください");
+            }
         });
         rows.addView(b);
+    }
+
+    private void showPowerSettingsHelp() {
+        new AlertDialog.Builder(this)
+                .setTitle("電源ボタン長押しの設定")
+                .setMessage("この端末では設定画面を直接開けません。端末の設定で「電源ボタン」や「サイドキー」を検索し、長押しの動作に「デジタル アシスタント」を選んでください。機種によっては変更できません。")
+                .setPositiveButton("端末の設定を開く", (dialog, which) -> {
+                    try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+                    catch (ActivityNotFoundException | SecurityException e) { toast("端末の設定を開けませんでした"); }
+                })
+                .setNegativeButton("閉じる", null)
+                .show();
     }
 
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
@@ -187,8 +205,10 @@ public final class Options extends Activity {
     private void render() {
         rows.removeAllViews();
         note("呼び出し方法", true);
-        note("既定のデジタル アシスタントを TenPowerMenu に変更し、端末側で電源ボタン長押しにアシスタントを割り当てます。音声入力には対応していません。", false);
+        note("1. 既定のデジタル アシスタントに TenPowerMenu を選びます。音声入力には対応していません。", false);
         link("アシスタントの設定", Settings.ACTION_VOICE_INPUT_SETTINGS);
+        note("2. 電源ボタンを長押ししたときの動作に「デジタル アシスタント」を選びます。", false);
+        link("電源ボタン長押しの設定", POWER_MENU_SETTINGS);
         note("電源メニューとスクリーンショットには、ユーザー補助で TenPowerMenu を有効にしてください。", false);
         link("ユーザー補助の設定", Settings.ACTION_ACCESSIBILITY_SETTINGS);
         note("画面表示", true);
