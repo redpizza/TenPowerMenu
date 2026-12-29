@@ -20,6 +20,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     // Allow for window dismissal and the system bars' return animation (up to 500 ms in AOSP).
     private static final int CAPTURE_AFTER_BARS_MS = 600;
     private final Runnable dismiss;
+    private final boolean preview;
     private final Preferences prefs;
     private final IconStyle icons;
     private final DisplayManager displays;
@@ -36,7 +37,17 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private final PathInterpolator enter = new PathInterpolator(0.4f, 0, 0.2f, 1);
 
     Panel(Context context, Runnable dismiss) {
+        this(context, dismiss, false);
+    }
+
+    static Panel positionPreview(Context context) {
+        return new Panel(context, () -> {}, true);
+    }
+
+    private Panel(Context context, Runnable dismiss, boolean preview) {
         super(context);
+        this.preview = preview;
+        if (preview) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         // Let the elevated groups cast shadows beyond the tightly wrapped strip.
         setClipChildren(false);
         this.dismiss = dismiss;
@@ -48,11 +59,13 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         shade = new View(context);
         shade.setBackgroundColor(0x33000000);
         shade.setAlpha(0);
-        shade.setOnClickListener(v -> back());
-        shade.setOnLongClickListener(v -> {
-            if (prompt == null) settings();
-            return true;
-        });
+        if (!preview) {
+            shade.setOnClickListener(v -> back());
+            shade.setOnLongClickListener(v -> {
+                if (prompt == null) settings();
+                return true;
+            });
+        }
         addView(shade, MATCH_PARENT, MATCH_PARENT);
         setOnApplyWindowInsetsListener((v, insets) -> {
             if (strip != null) {
@@ -75,7 +88,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         super.onAttachedToWindow();
         displays.registerDisplayListener(this, main);
         refresh();
-        shade.animate().alpha(1).setDuration(300).setInterpolator(enter);
+        if (preview) shade.setAlpha(1);
+        else shade.animate().alpha(1).setDuration(300).setInterpolator(enter);
     }
     @Override protected void onDetachedFromWindow() {
         dispose();
@@ -144,7 +158,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
             if (box == null || emergency) {
                 box = row(wide);
                 styleBox(box, emergency);
-                box.setAlpha(0);
+                if (!preview) box.setAlpha(0);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
                 if (strip.getChildCount() > 0) {
                     if (wide) lp.leftMargin = g.groupGap;
@@ -161,9 +175,10 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         pos.gravity = wide ? Gravity.LEFT | (bottom ? Gravity.BOTTOM : Gravity.TOP)
                            : (prefs.left() ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP;
         pos.setMargins(dp(4),dp(4),dp(4),dp(4));
-        strip.setVisibility(INVISIBLE);
+        if (!preview) strip.setVisibility(INVISIBLE);
         addView(strip, pos);
         requestApplyInsets();
+        if (preview) return;
         strip.addOnLayoutChangeListener(new OnLayoutChangeListener() {
             public void onLayoutChange(View v,int l,int t,int r,int b,int ol,int ot,int or,int ob) {
                 v.removeOnLayoutChangeListener(this);
@@ -222,21 +237,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         key.setBackground(new RippleDrawable(ColorStateList.valueOf(
                 night ? 0x33ffffff : 0x22000000), null, new ColorDrawable(Color.WHITE)));
         key.setPadding(bounds.left, bounds.top, bounds.right, bounds.bottom);
-        key.setFocusable(true);
-        if (item.requiresRoot()) key.setFilterTouchesWhenObscured(true);
-        key.setOnClickListener(v -> choose(item));
-        if (item == Item.BUGREPORT) key.setOnLongClickListener(v -> {
-            if (!closing && !disposed) requestBugReport(true);
-            return true;
-        });
-        if (item == Item.RESTART) key.setOnLongClickListener(v -> {
-            if (!closing) {
-                ask("再起動の方法", "端末によっては利用できない場合があります。");
-                for (RootPower.Mode mode : new RootPower.Mode[]{RootPower.Mode.SAFE, RootPower.Mode.BOOT})
-                    choice(mode.title, () -> requestPower(mode));
-            }
-            return true;
-        });
+        if (!preview) bindActions(key, item);
         ImageView image = new ImageView(getContext());
         image.setImageResource(icons.drawable(item, false));
         image.setImageTintList(ColorStateList.valueOf(color));
@@ -252,11 +253,29 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         label.setMarqueeRepeatLimit(-1);
         label.setSelected(true);
         key.addView(label, g.cell, WRAP_CONTENT);
-        if (item == Item.LIGHT) torch = new Torch(getContext(), on -> {
+        if (!preview && item == Item.LIGHT) torch = new Torch(getContext(), on -> {
             image.setImageResource(icons.drawable(item, on));
             label.setText(on ? "ライトを消す" : item.label);
         });
         return key;
+    }
+
+    private void bindActions(View key, Item item) {
+        key.setFocusable(true);
+        if (item.requiresRoot()) key.setFilterTouchesWhenObscured(true);
+        key.setOnClickListener(v -> choose(item));
+        if (item == Item.BUGREPORT) key.setOnLongClickListener(v -> {
+            if (!closing && !disposed) requestBugReport(true);
+            return true;
+        });
+        if (item == Item.RESTART) key.setOnLongClickListener(v -> {
+            if (!closing) {
+                ask("再起動の方法", "端末によっては利用できない場合があります。");
+                for (RootPower.Mode mode : new RootPower.Mode[]{RootPower.Mode.SAFE, RootPower.Mode.BOOT})
+                    choice(mode.title, () -> requestPower(mode));
+            }
+            return true;
+        });
     }
 
     private void choose(Item item) {

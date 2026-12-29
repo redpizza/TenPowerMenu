@@ -19,6 +19,18 @@ public final class Options extends Activity {
     private LinearLayout buttonRows;
     private ScrollView scroll;
     private boolean checking;
+    private Panel positionPreview;
+
+    private void hidePositionPreview() {
+        if (positionPreview == null) return;
+        getWindowManager().removeViewImmediate(positionPreview);
+        positionPreview = null;
+    }
+
+    @Override protected void onPause() {
+        hidePositionPreview();
+        super.onPause();
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -118,10 +130,15 @@ public final class Options extends Activity {
                 if (!fromUser) return;
                 automatic.setChecked(false);
                 prefs.position(progress);
+                if (positionPreview != null) positionPreview.requestLayout();
                 update.run();
             }
-            public void onStartTrackingTouch(SeekBar bar) {}
-            public void onStopTrackingTouch(SeekBar bar) {}
+            public void onStartTrackingTouch(SeekBar bar) {
+                if (positionPreview != null || prefs.items(false).isEmpty()) return;
+                Panel panel = Panel.positionPreview(Options.this);
+                if (MenuHost.attachPanel(getWindowManager(), panel, bar, true)) positionPreview = panel;
+            }
+            public void onStopTrackingTouch(SeekBar bar) { hidePositionPreview(); }
         });
         automatic.setOnCheckedChangeListener((button, on) -> {
             if (on) slider.setProgress(initial);
@@ -202,6 +219,7 @@ public final class Options extends Activity {
     }
 
     private void render() {
+        hidePositionPreview();
         rows.removeAllViews();
         note("呼び出し方法", true);
         note("1. 既定のデジタル アシスタントに TenPowerMenu を選びます。", false);
