@@ -367,7 +367,10 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         b.setOnClickListener(v -> { if (!closing && !disposed) run.run(); });
         list.addView(b, list.getChildCount() == 2 ? 2 : list.getChildCount() - 1);
     }
-    private void settings() { open(new Intent(getContext(), Options.class)); }
+    private void settings() {
+        if (getContext() instanceof Options) close(null);
+        else open(new Intent(getContext(), Options.class));
+    }
     private void openEmergencyDialer() {
         // Match SystemUI's power-menu entry type. No number, URI or call action.
         for (String target : new String[]{"com.google.android.apps.safetyhub", "com.android.phone"}) {

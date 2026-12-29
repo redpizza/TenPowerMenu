@@ -20,6 +20,38 @@ public final class Options extends Activity {
     private ScrollView scroll;
     private boolean checking;
     private Panel positionPreview;
+    private Panel testMenu;
+    private Runnable unregisterBack;
+
+    private void showTestMenu(android.view.View owner) {
+        if (testMenu != null || positionPreview != null) return;
+        Panel panel = new Panel(this, this::hideTestMenu);
+        if (!MenuHost.attachPanel(getWindowManager(), panel, owner, false)) {
+            toast("メニューを表示できませんでした");
+            return;
+        }
+        testMenu = panel;
+        // The attached panel leaves focus and system bar control with this activity.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            android.window.OnBackInvokedCallback back = panel::back;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+            unregisterBack = () -> getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(back);
+        }
+    }
+
+    private void hideTestMenu() {
+        if (testMenu == null) return;
+        if (unregisterBack != null) unregisterBack.run();
+        unregisterBack = null;
+        getWindowManager().removeViewImmediate(testMenu);
+        testMenu = null;
+    }
+
+    @Override public void onBackPressed() {
+        if (testMenu != null) testMenu.back();
+        else super.onBackPressed();
+    }
 
     private void hidePositionPreview() {
         if (positionPreview == null) return;
@@ -29,6 +61,7 @@ public final class Options extends Activity {
 
     @Override protected void onPause() {
         hidePositionPreview();
+        hideTestMenu();
         super.onPause();
     }
 
@@ -46,8 +79,7 @@ public final class Options extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         Button preview = new Button(this);
         preview.setText("メニューを試す");
-        preview.setOnClickListener(v -> startActivity(new Intent(this, Menu.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        preview.setOnClickListener(this::showTestMenu);
         LinearLayout.LayoutParams footer = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         footer.setMargins(dp(20), dp(6), dp(20), dp(8));
@@ -146,7 +178,7 @@ public final class Options extends Activity {
                 update.run();
             }
             public void onStartTrackingTouch(SeekBar bar) {
-                if (positionPreview != null || prefs.items(false).isEmpty()) return;
+                if (testMenu != null || positionPreview != null || prefs.items(false).isEmpty()) return;
                 Panel panel = Panel.positionPreview(Options.this);
                 if (MenuHost.attachPanel(getWindowManager(), panel, bar, true)) positionPreview = panel;
             }
