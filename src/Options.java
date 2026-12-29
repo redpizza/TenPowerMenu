@@ -40,8 +40,20 @@ public final class Options extends Activity {
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setPadding(dp(20), dp(8), dp(20), dp(24));
         scroll.addView(rows);
-        setContentView(scroll);
-        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        Button preview = new Button(this);
+        preview.setText("メニューを試す");
+        preview.setOnClickListener(v -> startActivity(new Intent(this, Menu.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        LinearLayout.LayoutParams footer = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        footer.setMargins(dp(20), dp(6), dp(20), dp(8));
+        page.addView(preview, footer);
+        setContentView(page);
+        page.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
@@ -151,11 +163,6 @@ public final class Options extends Activity {
         toggle("端末標準の角丸を使う", prefs.systemRadius())
                 .setOnCheckedChangeListener((button, on) -> prefs.systemRadius(on));
         iconControls();
-        Button preview = new Button(this);
-        preview.setText("メニューを試す");
-        preview.setOnClickListener(v -> startActivity(new Intent(this, Menu.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
-        rows.addView(preview);
     }
 
     private void iconControls() {
