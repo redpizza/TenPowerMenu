@@ -8,20 +8,26 @@ import java.util.function.Predicate;
 
 enum Item {
     POWER("電源メニュー"), OFF("電源を切る"), RESTART("再起動"),
-    BUGREPORT("バグレポート"), SCREENSHOT("画面の保存"), LIGHT("ライト"), EMERGENCY("緊急通報");
+    LOCKDOWN("ロックダウン"), BUGREPORT("バグレポート"), SCREENSHOT("画面の保存"), LIGHT("ライト"), EMERGENCY("緊急通報");
 
     final String label;
     Item(String label) { this.label = label; }
-    boolean defaultEnabled() { return this != BUGREPORT; }
-    boolean requiresRoot() { return this == OFF || this == RESTART || this == BUGREPORT; }
+    boolean defaultEnabled() { return this != LOCKDOWN && this != BUGREPORT; }
+    boolean requiresRoot() { return this == OFF || this == RESTART || this == LOCKDOWN || this == BUGREPORT; }
 
     static List<Item> order(String saved) {
         LinkedHashSet<Item> order = new LinkedHashSet<>();
         for (String name : saved.split(",")) {
             for (Item item : values()) if (item.name().equals(name)) order.add(item);
         }
+        boolean insertLockdown = !order.contains(LOCKDOWN) && order.contains(RESTART);
         Collections.addAll(order, values());
-        return new ArrayList<>(order);
+        List<Item> result = new ArrayList<>(order);
+        if (insertLockdown) {
+            result.remove(LOCKDOWN);
+            result.add(result.indexOf(RESTART) + 1, LOCKDOWN);
+        }
+        return result;
     }
 
     // Move only the rows shown in settings. Keep slots for the other Root mode intact.

@@ -9,17 +9,25 @@ public final class ItemTest {
                 || IconStyle.OUTLINED.drawable(BUGREPORT, false) != R.drawable.ic_bug_report_outlined
                 || IconStyle.ROUNDED.drawable(BUGREPORT, false) != R.drawable.ic_bug_report_rounded)
             throw new AssertionError("Incorrect bug report icon");
+        if (IconStyle.FILLED.drawable(LOCKDOWN, false) != R.drawable.ic_lock
+                || IconStyle.OUTLINED.drawable(LOCKDOWN, false) != R.drawable.ic_lock_outlined
+                || IconStyle.ROUNDED.drawable(LOCKDOWN, false) != R.drawable.ic_lock_rounded)
+            throw new AssertionError("Incorrect lockdown icon");
+        if (!Item.order("LIGHT,OFF,RESTART,SCREENSHOT,BUGREPORT,POWER,EMERGENCY")
+                .equals(List.of(LIGHT, OFF, RESTART, LOCKDOWN, SCREENSHOT, BUGREPORT, POWER, EMERGENCY)))
+            throw new AssertionError("Lockdown migration changed existing order");
         int cases = 0;
         for (boolean root : new boolean[] {false, true}) {
             for (boolean flash : new boolean[] {false, true}) {
                 List<Item> expected = new ArrayList<>();
-                if (root) Collections.addAll(expected, OFF, RESTART, BUGREPORT);
+                if (root) Collections.addAll(expected, OFF, RESTART, LOCKDOWN, BUGREPORT);
                 else expected.add(POWER);
                 expected.add(SCREENSHOT);
                 if (flash) expected.add(LIGHT);
                 expected.add(EMERGENCY);
                 List<Item> defaults = new ArrayList<>(expected);
                 defaults.remove(BUGREPORT);
+                defaults.remove(LOCKDOWN);
                 if (!defaults.equals(visible(Item.order(""), root, flash, false, Item::defaultEnabled)))
                     throw new AssertionError("Incorrect initial buttons");
                 for (int mask = 0; mask < (1 << values().length); mask++) {
@@ -40,7 +48,7 @@ public final class ItemTest {
         }
         System.out.println("Menu order and visibility: " + cases + " cases passed");
         List<Item> custom = Item.order("LIGHT,EMERGENCY,OFF,POWER,OLD,OFF,SCREENSHOT");
-        if (!custom.equals(List.of(LIGHT, EMERGENCY, OFF, POWER, SCREENSHOT, RESTART, BUGREPORT)))
+        if (!custom.equals(List.of(LIGHT, EMERGENCY, OFF, POWER, SCREENSHOT, RESTART, LOCKDOWN, BUGREPORT)))
             throw new AssertionError("Invalid or missing entries: " + custom);
         if (!visible(custom, true, true, false, Item::defaultEnabled)
                 .equals(List.of(LIGHT, EMERGENCY, OFF, SCREENSHOT, RESTART))

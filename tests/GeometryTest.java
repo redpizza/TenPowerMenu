@@ -75,9 +75,9 @@ public final class GeometryTest {
         expect("minimum target", 48, tiny.step);
         expect("compact padding", 0, tiny.inset);
         for (MenuGeometry g : new MenuGeometry[]{ref, pixel, phone, compact, tiny,
-                new MenuGeometry(392,2.75f,520,6,3), new MenuGeometry(411,2.625f,435,6,3)}) {
+                new MenuGeometry(392,2.75f,520,7,3), new MenuGeometry(411,2.625f,435,6,3)}) {
             for (boolean wide : new boolean[]{false, true}) {
-                for (int count = 1; count <= 6; count++) {
+                for (int count = 1; count <= 7; count++) {
                     checkKeys(g, wide, count);
                 }
             }

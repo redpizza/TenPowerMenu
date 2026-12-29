@@ -282,6 +282,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         switch (item) {
             case OFF: requestPower(RootPower.Mode.OFF); return;
             case RESTART: requestPower(RootPower.Mode.REBOOT); return;
+            case LOCKDOWN: closeIfUnlocked(() -> RootPower.lockdown(getContext())); return;
             case BUGREPORT: requestBugReport(false); return;
             case EMERGENCY: openEmergencyDialer(); return;
             case LIGHT:

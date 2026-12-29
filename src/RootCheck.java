@@ -4,6 +4,10 @@ import java.util.function.Consumer;
 
 /** Main-thread handoff of one su result across settings activity recreation. */
 final class RootCheck {
+    final boolean lockdown;
+    RootCheck() { this(false); }
+    RootCheck(boolean lockdown) { this.lockdown = lockdown; }
+
     private Consumer<Boolean> listener;
     private Boolean pending;
 

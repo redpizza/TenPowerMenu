@@ -1,5 +1,6 @@
 package app.tenpowermenu;
 
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -8,7 +9,9 @@ import java.util.List;
 final class Preferences {
     private final SharedPreferences prefs;
     final boolean flash;
+    private final KeyguardManager keyguard;
     Preferences(Context context) {
+        keyguard = context.getSystemService(KeyguardManager.class);
         prefs = context.getSharedPreferences("menu", Context.MODE_PRIVATE);
         flash = context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
     }
@@ -39,10 +42,12 @@ final class Preferences {
         prefs.edit().putString("order", Item.move(order(), shown, from, to)).apply();
     }
     void resetOrder() { prefs.edit().remove("order").apply(); }
+    boolean secure() { return keyguard != null && keyguard.isDeviceSecure(); }
     List<Item> configurableItems() {
-        return Item.visible(order(), root(), flash, false, i -> true);
+        return Item.visible(order(), root(), flash, false, i -> i != Item.LOCKDOWN || secure());
     }
     List<Item> items(boolean reverse) {
-        return Item.visible(order(), root(), flash, reverse, this::enabled);
+        return Item.visible(order(), root(), flash, reverse, i -> enabled(i)
+                && (i != Item.LOCKDOWN || (secure() && !keyguard.isDeviceLocked())));
     }
 }

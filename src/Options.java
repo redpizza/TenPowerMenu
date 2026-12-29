@@ -76,8 +76,16 @@ public final class Options extends Activity {
     }
 
     private void finishRootCheck(boolean ok) {
+        boolean lockdown = rootCheck.lockdown;
         rootCheck = null;
         if (isDestroyed() || isFinishing()) return;
+        if (lockdown) {
+            boolean available = ok && prefs.root() && prefs.secure();
+            prefs.enable(Item.LOCKDOWN, available);
+            if (!available) toast("ロックダウンに必要な機能を確認できませんでした");
+            render();
+            return;
+        }
         prefs.root(ok);
         if (!ok) toast("Root 権限を確認できませんでした");
         render();
@@ -266,7 +274,18 @@ public final class Options extends Activity {
             s.setCompoundDrawablePadding(dp(10));
             s.setCompoundDrawableTintList(item == Item.EMERGENCY
                     ? ColorStateList.valueOf(night ? 0xfff28b82 : 0xffc5221f) : s.getTextColors());
-            s.setOnCheckedChangeListener((button, on) -> prefs.enable(item, on));
+            if (item == Item.LOCKDOWN && rootCheck != null) {
+                s.setText("ロックダウンを確認中…");
+                s.setEnabled(false);
+            }
+            s.setOnCheckedChangeListener((button, on) -> {
+                if (item == Item.LOCKDOWN && on) {
+                    rootCheck = new RootCheck(true);
+                    rootCheck.attach(this::finishRootCheck);
+                    render();
+                    RootPower.checkLockdown(this, rootCheck::complete);
+                } else prefs.enable(item, on);
+            });
             row.addView(s, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             ImageButton handle = new ImageButton(this, null, android.R.attr.borderlessButtonStyle);
             handle.setImageResource(R.drawable.ic_drag_handle);
@@ -302,7 +321,7 @@ public final class Options extends Activity {
         }
         note("電源操作", true);
         boolean checking = rootCheck != null;
-        Switch root = toggle(checking ? "Root 権限を確認中…" : "Root 権限を使う", prefs.root());
+        Switch root = toggle(checking && !rootCheck.lockdown ? "Root 権限を確認中…" : "Root 権限を使う", prefs.root());
         root.setEnabled(!checking);
         root.setOnCheckedChangeListener((button, on) -> {
             if (!on) {
@@ -336,6 +355,9 @@ public final class Options extends Activity {
         });
         rows.addView(reset);
         if (prefs.root()) {
+            if (prefs.secure()) {
+                note("「ロックダウン」を押すと確認なしで端末をロックします。次の解除には PIN、パターン、パスワードのいずれかが必要です。", false);
+            }
             note("「バグレポート」はタップで通常のレポート、長押しで完全なレポートを作成します。端末のログなどが含まれるため、共有先にご注意ください。", false);
         }
         note("メニューの背景を長押しすると、この設定を開けます。緊急通報は緊急ダイヤルを開きます。非対応の端末では通常のダイヤルを開きます。自動発信はしません。", false);

@@ -40,32 +40,50 @@ final class RootPower {
         String command;
         if (mode == Mode.SAFE) {
             // Ask Android to perform its safe-mode checks. Never write persistent boot flags.
-            String apk = context.getApplicationContext().getPackageCodePath().replace("'", "'\\''");
-            command = "/system/bin/env CLASSPATH='" + apk + "' /system/bin/app_process /system/bin "
-                    + SafeRestart.class.getName();
+            command = helper(context, SafeRestart.class);
         } else {
             command = "/system/bin/svc power " + mode.args;
         }
-        run(context, command, false);
+        run(context, command, null, null);
     }
 
     static void requestBugReport(Context context, boolean full) {
-        run(context, full ? "/system/bin/am bug-report" : "/system/bin/am bug-report --progress", true);
+        run(context, full ? "/system/bin/am bug-report" : "/system/bin/am bug-report --progress", Item.BUGREPORT, null);
     }
 
-    private static void run(Context context, String command, boolean report) {
+    private static String helper(Context context, Class<?> type) {
+        String apk = context.getApplicationContext().getPackageCodePath().replace("'", "'\\''");
+        return "/system/bin/env CLASSPATH='" + apk + "' /system/bin/app_process /system/bin " + type.getName();
+    }
+
+    static void checkLockdown(Context context, Consumer<Boolean> result) {
+        run(context, helper(context, Lockdown.class) + " --check", Item.LOCKDOWN, result);
+    }
+
+    static void lockdown(Context context) {
+        run(context, helper(context, Lockdown.class) + " --lock", Item.LOCKDOWN, null);
+    }
+
+    private static void run(Context context, String command, Item item, Consumer<Boolean> probe) {
         Context app = context.getApplicationContext();
         Preferences prefs = new Preferences(app);
         KeyguardManager keyguard = app.getSystemService(KeyguardManager.class);
         new Thread(() -> {
             RootCommand.Result result = RootCommand.run(command,
-                    () -> prefs.root() && (!report || prefs.enabled(Item.BUGREPORT))
+                    () -> prefs.root() && (item == null || probe != null || prefs.enabled(item))
+                            && (item != Item.LOCKDOWN || prefs.secure())
                             && keyguard != null && !keyguard.isDeviceLocked(),
                     script -> new ProcessBuilder("su", "-c", script).redirectErrorStream(true).start());
-            // am returns after accepting a report. svc normally waits for shutdown.
-            if (result == RootCommand.Result.COMPLETED && report) return;
+            if (probe != null) {
+                new Handler(Looper.getMainLooper()).post(() -> probe.accept(result == RootCommand.Result.COMPLETED));
+                return;
+            }
+            // Only svc normally waits for shutdown.
+            if (result == RootCommand.Result.COMPLETED && item != null) return;
             new Handler(Looper.getMainLooper()).post(() -> {
-                String message = "この端末では操作を完了できませんでした";
+                String message = item == Item.LOCKDOWN
+                        ? "ロックダウンを完了できませんでした。端末のロック状態を確認してください"
+                        : "この端末では操作を完了できませんでした";
                 if (result == RootCommand.Result.DENIED) {
                     prefs.root(false);
                     message = "Root 権限を利用できないため通常モードに戻しました";
@@ -74,6 +92,6 @@ final class RootPower {
                 }
                 Toast.makeText(app, message, Toast.LENGTH_LONG).show();
             });
-        }, report ? "bug-report-request" : "power-request").start();
+        }, item == Item.LOCKDOWN ? "lockdown-request" : "power-request").start();
     }
 }
