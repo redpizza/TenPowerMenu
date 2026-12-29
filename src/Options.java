@@ -129,7 +129,6 @@ public final class Options extends Activity {
             update.run();
         });
         update.run();
-        note("スライダーを動かすと手動に切り替わります。画面からはみ出す場合は内側に寄せます。", false);
         toggle("縦画面で左側に表示", prefs.left())
                 .setOnCheckedChangeListener((button, on) -> prefs.left(on));
         toggle("端末標準の角丸を使う", prefs.systemRadius())
@@ -205,11 +204,11 @@ public final class Options extends Activity {
     private void render() {
         rows.removeAllViews();
         note("呼び出し方法", true);
-        note("1. 既定のデジタル アシスタントに TenPowerMenu を選びます。音声入力には対応していません。", false);
+        note("1. 既定のデジタル アシスタントに TenPowerMenu を選びます。", false);
         link("アシスタントの設定", Settings.ACTION_VOICE_INPUT_SETTINGS);
         note("2. 電源ボタンを長押ししたときの動作に「デジタル アシスタント」を選びます。", false);
         link("電源ボタン長押しの設定", POWER_MENU_SETTINGS);
-        note("電源メニューとスクリーンショットには、ユーザー補助で TenPowerMenu を有効にしてください。", false);
+        note("「電源メニュー」や「画面の保存」を使う場合は、端末の「ユーザー補助」で TenPowerMenu を有効にしてください。", false);
         link("ユーザー補助の設定", Settings.ACTION_ACCESSIBILITY_SETTINGS);
         note("画面表示", true);
         positionControls();
