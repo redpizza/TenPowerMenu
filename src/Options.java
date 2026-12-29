@@ -18,7 +18,7 @@ public final class Options extends Activity {
     private LinearLayout rows;
     private LinearLayout buttonRows;
     private ScrollView scroll;
-    private boolean checking;
+    private RootCheck rootCheck;
     private Panel positionPreview;
     private Panel testMenu;
     private Runnable unregisterBack;
@@ -65,6 +65,24 @@ public final class Options extends Activity {
         super.onPause();
     }
 
+    @Override public Object onRetainNonConfigurationInstance() {
+        if (rootCheck != null) rootCheck.detach();
+        return rootCheck;
+    }
+
+    @Override protected void onDestroy() {
+        if (rootCheck != null) rootCheck.detach();
+        super.onDestroy();
+    }
+
+    private void finishRootCheck(boolean ok) {
+        rootCheck = null;
+        if (isDestroyed() || isFinishing()) return;
+        prefs.root(ok);
+        if (!ok) toast("Root 権限を確認できませんでした");
+        render();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Preferences(this);
@@ -90,7 +108,9 @@ public final class Options extends Activity {
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
+        rootCheck = (RootCheck) getLastNonConfigurationInstance();
         render();
+        if (rootCheck != null) rootCheck.attach(this::finishRootCheck);
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -149,8 +169,11 @@ public final class Options extends Activity {
         android.graphics.Point size = new android.graphics.Point();
         getWindowManager().getDefaultDisplay().getRealSize(size);
         int span = Math.max(size.x, size.y);
-        MenuGeometry geometry = new MenuGeometry(getResources().getConfiguration().smallestScreenWidthDp,
-                getResources().getDisplayMetrics().density);
+        Configuration cfg = getResources().getConfiguration();
+        List<Item> items = prefs.items(false);
+        MenuGeometry geometry = new MenuGeometry(cfg.smallestScreenWidthDp,
+                getResources().getDisplayMetrics().density, Math.max(cfg.screenWidthDp, cfg.screenHeightDp),
+                items.size(), Item.groupCount(items));
         boolean found = detected.hasCenter(span);
         int y = found ? detected.center : detected.top(span) + geometry.outer + geometry.firstCenter(false);
         int initial = Math.min(100, Math.round(100f * y / span));
@@ -278,6 +301,7 @@ public final class Options extends Activity {
                     .setOnCheckedChangeListener((button, on) -> prefs.keepOpenAfterTorch(on));
         }
         note("電源操作", true);
+        boolean checking = rootCheck != null;
         Switch root = toggle(checking ? "Root 権限を確認中…" : "Root 権限を使う", prefs.root());
         root.setEnabled(!checking);
         root.setOnCheckedChangeListener((button, on) -> {
@@ -286,15 +310,10 @@ public final class Options extends Activity {
                 render();
                 return;
             }
-            checking = true;
+            rootCheck = new RootCheck();
+            rootCheck.attach(this::finishRootCheck);
             render();
-            RootPower.check(ok -> {
-                if (isDestroyed() || isFinishing()) return;
-                checking = false;
-                prefs.root(ok);
-                if (!ok) toast("Root 権限を確認できませんでした");
-                render();
-            });
+            RootPower.check(rootCheck::complete);
         });
         if (prefs.root()) {
             toggle("電源操作の前に確認する", prefs.confirmPower())

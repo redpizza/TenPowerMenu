@@ -1,5 +1,6 @@
 package app.tenpowermenu;
 
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -55,28 +56,23 @@ final class RootPower {
     private static void run(Context context, String command, boolean report) {
         Context app = context.getApplicationContext();
         Preferences prefs = new Preferences(app);
-        if (!prefs.root() || (report && !prefs.enabled(Item.BUGREPORT))) return;
+        KeyguardManager keyguard = app.getSystemService(KeyguardManager.class);
         new Thread(() -> {
-            // Check the UID in this same su request. Never prompt for a second grant on failure.
-            boolean granted = false;
-            try {
-                Process p = new ProcessBuilder("su", "-c",
-                        "[ \"$(/system/bin/id -u)\" = 0 ] || exit 1; echo authorized; exec " + command)
-                        .redirectErrorStream(true).start();
-                try (BufferedReader out = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                    String line;
-                    while ((line = out.readLine()) != null) {
-                        if ("authorized".equals(line)) granted = true;
-                    }
-                }
-                // am returns after accepting a report. svc normally waits for shutdown.
-                if (p.waitFor() == 0 && granted && report) return;
-            } catch (Exception ignored) {}
-            boolean authorized = granted;
+            RootCommand.Result result = RootCommand.run(command,
+                    () -> prefs.root() && (!report || prefs.enabled(Item.BUGREPORT))
+                            && keyguard != null && !keyguard.isDeviceLocked(),
+                    script -> new ProcessBuilder("su", "-c", script).redirectErrorStream(true).start());
+            // am returns after accepting a report. svc normally waits for shutdown.
+            if (result == RootCommand.Result.COMPLETED && report) return;
             new Handler(Looper.getMainLooper()).post(() -> {
-                if (!authorized) prefs.root(false);
-                Toast.makeText(app, authorized ? "この端末では操作を完了できませんでした"
-                        : "Root 権限を利用できないため通常モードに戻しました", Toast.LENGTH_LONG).show();
+                String message = "この端末では操作を完了できませんでした";
+                if (result == RootCommand.Result.DENIED) {
+                    prefs.root(false);
+                    message = "Root 権限を利用できないため通常モードに戻しました";
+                } else if (result == RootCommand.Result.CANCELLED) {
+                    message = "操作をキャンセルしました";
+                }
+                Toast.makeText(app, message, Toast.LENGTH_LONG).show();
             });
         }, report ? "bug-report-request" : "power-request").start();
     }

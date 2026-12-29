@@ -29,7 +29,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     private LinearLayout strip;
     private ScrollView prompt;
     private Torch torch;
-    private int rotation = -1;
+    private int rotation = Surface.ROTATION_0;
     private boolean wide, bottom, reversed, night, closing, disposed;
     private final MenuGeometry.Position detected;
     private final float radius;
@@ -62,7 +62,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         if (!preview) {
             shade.setOnClickListener(v -> back());
             shade.setOnLongClickListener(v -> {
-                if (prompt == null) settings();
+                if (!closing && !disposed && prompt == null) settings();
                 return true;
             });
         }
@@ -86,6 +86,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (closing || disposed) return;
         displays.registerDisplayListener(this, main);
         refresh();
         if (preview) shade.setAlpha(1);
@@ -145,12 +146,10 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         strip = row(wide);
         strip.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         List<Item> items = prefs.items(reversed);
-        geometry = new MenuGeometry(cfg.smallestScreenWidthDp, getResources().getDisplayMetrics().density);
-        MenuGeometry g = geometry;
         int available = wide ? cfg.screenWidthDp : cfg.screenHeightDp;
-        int groups = Item.groupCount(items);
-        int room = dp(available - 80) - 2 * groups * g.inset - (groups - 1) * g.groupGap;
-        int step = Math.min(g.step, Math.max(dp(48), room / Math.max(1, items.size())));
+        geometry = new MenuGeometry(cfg.smallestScreenWidthDp, getResources().getDisplayMetrics().density,
+                available, items.size(), Item.groupCount(items));
+        MenuGeometry g = geometry;
         LinearLayout box = null;
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
@@ -167,7 +166,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
                 strip.addView(box, lp);
             }
             boolean last = emergency || i + 1 == items.size() || items.get(i + 1) == Item.EMERGENCY;
-            MenuGeometry.Key bounds = g.key(wide, step, box.getChildCount() == 0, last);
+            MenuGeometry.Key bounds = g.key(wide, box.getChildCount() == 0, last);
             box.addView(key(item, bounds), bounds.width, bounds.height);
             if (emergency) box = null;
         }
@@ -252,7 +251,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         label.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);
         label.setMarqueeRepeatLimit(-1);
         label.setSelected(true);
-        key.addView(label, g.cell, WRAP_CONTENT);
+        key.addView(label, wide ? Math.min(g.cell, g.step) : g.cell, WRAP_CONTENT);
         if (!preview && item == Item.LIGHT) torch = new Torch(getContext(), on -> {
             image.setImageResource(icons.drawable(item, on));
             label.setText(on ? "ライトを消す" : item.label);
@@ -324,7 +323,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
     }
 
     private void closeIfUnlocked(Runnable action) {
-        if (getContext().getSystemService(KeyguardManager.class).isDeviceLocked()) {
+        KeyguardManager keyguard = getContext().getSystemService(KeyguardManager.class);
+        if (keyguard == null || keyguard.isDeviceLocked()) {
             Toast.makeText(getContext(), "ロックを解除してください", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -398,7 +398,12 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         }
     }
     void back() {
-        if (prompt != null && strip.getChildCount() > 0) clearPrompt();
+        if (closing || disposed) return;
+        // Back can arrive before the attached panel gets its first traversal.
+        if (strip == null) {
+            closing = true;
+            dismiss.run();
+        } else if (prompt != null && strip.getChildCount() > 0) clearPrompt();
         else close(null);
     }
     private void close(Runnable action) {

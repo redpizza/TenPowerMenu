@@ -9,14 +9,22 @@ function Invoke-BuildTool($executable) {
     & $executable @args
     if ($LASTEXITCODE) { throw "$executable failed" }
 }
-New-Item -ItemType Directory -Force out/compiled | Out-Null
+foreach ($folder in 'out/compiled', 'out/tests/menu') {
+    $dir = New-Item -ItemType Directory -Force $folder
+    if ($dir.LinkType -or $dir.Parent.LinkType -or (Get-Item out).LinkType) { throw "Unexpected build directory link: $folder" }
+    foreach ($class in Get-ChildItem -LiteralPath $dir.FullName -Recurse -File -Filter '*.class') {
+        Remove-Item -LiteralPath $class.FullName
+    }
+}
 Invoke-BuildTool "$bt/aapt2.exe" compile --dir res -o out/res.zip
 Invoke-BuildTool "$bt/aapt2.exe" link -A assets --java out -I $jar --manifest AndroidManifest.xml -o out/base.apk out/res.zip
 $sources = (Get-ChildItem src/*.java).FullName
 Invoke-BuildTool javac --release 11 -encoding UTF-8 -classpath $jar -d out/compiled @sources out/app/tenpowermenu/R.java
-Invoke-BuildTool javac --release 11 -encoding UTF-8 -classpath out/compiled -d out/tests tests/ItemTest.java tests/GeometryTest.java
-Invoke-BuildTool java -cp 'out/compiled;out/tests' app.tenpowermenu.ItemTest
-Invoke-BuildTool java -cp 'out/compiled;out/tests' app.tenpowermenu.GeometryTest
+$tests = Get-ChildItem tests/*Test.java
+Invoke-BuildTool javac --release 11 -encoding UTF-8 -classpath out/compiled -d out/tests/menu $tests.FullName
+foreach ($test in $tests) {
+    Invoke-BuildTool java -cp 'out/compiled;out/tests/menu' "app.tenpowermenu.$($test.BaseName)"
+}
 Invoke-BuildTool jar cf out/code.jar -C out/compiled .
 Invoke-BuildTool java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $jar --min-api 29 --output out out/code.jar
 Invoke-BuildTool jar uf out/base.apk -C out classes.dex

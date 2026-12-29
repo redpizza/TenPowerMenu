@@ -5,16 +5,18 @@ public final class GeometryTest {
         if (want != actual) throw new AssertionError(name + ": " + want + " != " + actual);
     }
 
-    private static void checkKeys(MenuGeometry g, boolean wide, int count, int stride) {
+    private static void checkKeys(MenuGeometry g, boolean wide, int count) {
+        int stride = g.step;
         int offset = 0;
         for (int i = 0; i < count; i++) {
-            MenuGeometry.Key k = g.key(wide, stride, i == 0, i == count - 1);
+            MenuGeometry.Key k = g.key(wide, i == 0, i == count - 1);
             expect("full width across group", g.thickness, wide ? k.height : k.width);
             expect("cell start", g.inset + i * stride,
                     offset + (wide ? k.left : k.height - k.bottom - stride));
             if (wide) {
                 expect("label space", stride, k.width - k.left - k.right);
-            } else if (stride == g.step) {
+                expect("horizontal center", g.firstCenter(true) + i * stride, offset + k.left + stride / 2);
+            } else {
                 expect("icon center", g.firstCenter(false) + i * stride, offset + k.top + g.icon / 2);
             }
             offset += wide ? k.width : k.height;
@@ -58,16 +60,30 @@ public final class GeometryTest {
                 new MenuGeometry.Position(0,396,0),-1));
 
         MenuGeometry phone = new MenuGeometry(411, 2.625f);
-        for (MenuGeometry g : new MenuGeometry[]{ref, pixel, phone}) {
+        MenuGeometry compact = new MenuGeometry(411, 1f, 600, 6, 3);
+        expect("compressed step", 77, compact.step);
+        for (boolean wide : new boolean[]{false, true}) {
+            int length6 = 6 * compact.step + 6 * compact.inset + 2 * compact.groupGap;
+            MenuGeometry.Key first = compact.key(wide, true, false);
+            int center = wide ? first.left + compact.step / 2 : first.top + compact.icon / 2;
+            expect("six-button manual position", 90,
+                    compact.start(600,length6,28,28,wide,none,15) + center);
+            expect("six-button automatic position", 90, compact.start(600,length6,28,28,wide,
+                    new MenuGeometry.Position(90,0,0),-1) + center);
+        }
+        MenuGeometry tiny = new MenuGeometry(320, 1f, 360, 6, 3);
+        expect("minimum target", 48, tiny.step);
+        expect("compact padding", 0, tiny.inset);
+        for (MenuGeometry g : new MenuGeometry[]{ref, pixel, phone, compact, tiny,
+                new MenuGeometry(392,2.75f,520,6,3), new MenuGeometry(411,2.625f,435,6,3)}) {
             for (boolean wide : new boolean[]{false, true}) {
-                for (int count = 1; count <= 5; count++) {
-                    checkKeys(g, wide, count, g.step);
-                    checkKeys(g, wide, count, g.step - 17);
+                for (int count = 1; count <= 6; count++) {
+                    checkKeys(g, wide, count);
                 }
             }
         }
         // Last key in the A059 screenshot, including the bottom rounded corners.
-        MenuGeometry.Key light = phone.key(false, phone.step, false, true);
+        MenuGeometry.Key light = phone.key(false, false, true);
         expect("light ripple width", 275, light.width);
         expect("light ripple bottom", 1876, 1624 + light.height);
         int total = 5 * phone.step + 4 * phone.inset + phone.groupGap;

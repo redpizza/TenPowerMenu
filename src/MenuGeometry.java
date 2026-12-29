@@ -14,11 +14,16 @@ final class MenuGeometry {
         boolean hasPadding(int span) { return padding > 0 && padding < span; }
         int top(int span) { return hasPadding(span) ? padding + cutout : 330; }
     }
-    final int cell, thickness, step, inset, side, icon, iconTop, gap;
+    final int cell, thickness, step, inset, side, icon, gap;
+    private final int iconTop;
     final int outer, edge, groupGap;
     private final float density;
 
     MenuGeometry(int smallestWidthDp, float density) {
+        this(smallestWidthDp, density, 0, 0, 0);
+    }
+
+    MenuGeometry(int smallestWidthDp, float density, int availableDp, int count, int groups) {
         this.density = density;
         boolean large = smallestWidthDp >= 410;
         boolean small = smallestWidthDp < 392;
@@ -26,12 +31,19 @@ final class MenuGeometry {
         icon = px(large ? 24 : small ? 20 : 22);
         iconTop = px(large ? 18 : small ? 12 : 14);
         gap = px(4);
-        inset = px(large ? 8 : small ? 3 : 6);
         side = px(large ? 4 : 3);
         thickness = cell + 2 * (side + px(large ? 12 : small ? 5 : 10));
-        step = cell + 2 * px(large ? 8 : small ? 4 : 6);
         outer = px(8);
         edge = groupGap = px(4);
+        int normalInset = px(large ? 8 : small ? 3 : 6);
+        int normalStep = cell + 2 * px(large ? 8 : small ? 4 : 6);
+        int room = px(availableDp - 80) - Math.max(0, groups - 1) * groupGap;
+        int minimum = px(48);
+        // Compress group padding before sacrificing the minimum touch target.
+        inset = groups == 0 ? normalInset : Math.min(normalInset,
+                Math.max(0, (room - count * minimum) / (2 * groups)));
+        step = count == 0 ? normalStep : Math.min(normalStep,
+                Math.max(minimum, (room - 2 * groups * inset) / count));
     }
 
     private int px(int dp) { return Math.round(dp * density); }
@@ -49,19 +61,22 @@ final class MenuGeometry {
     }
 
     // Put the group's padding inside the keys so their ripples reach the rounded outline.
-    Key key(boolean wide, int stride, boolean first, boolean last) {
+    Key key(boolean wide, boolean first, boolean last) {
         int before = first ? inset : 0;
         int after = last ? inset : 0;
-        int length = before + stride + after;
-        int contentHeight = wide ? thickness - 2 * side : stride;
-        int top = Math.min((contentHeight - cell) / 2 + iconTop, contentHeight - icon - gap - px(19));
+        int length = before + step + after;
+        int top = contentTop(wide ? thickness - 2 * side : step);
         return new Key(wide ? length : thickness, wide ? thickness : length,
-                wide ? before : side, (wide ? side : before) + Math.max(0, top),
+                wide ? before : side, (wide ? side : before) + top,
                 wide ? after : side, wide ? side : after);
     }
 
+    private int contentTop(int height) {
+        return Math.max(0, Math.min((height - cell) / 2 + iconTop, height - icon - gap - px(19)));
+    }
+
     int firstCenter(boolean wide) {
-        return inset + (step - cell) / 2 + (wide ? cell / 2 : iconTop + icon / 2);
+        return inset + (wide ? step / 2 : contentTop(step) + icon / 2);
     }
 
     // Axis starts at the physical top of a portrait phone, including after rotation.
