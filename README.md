@@ -1,4 +1,8 @@
-# TenPowerMenu 0.3.23
+# TenPowerMenu
+
+[最新版の APK をダウンロード](https://github.com/redpizza/TenPowerMenu/releases/latest) → Assets の `TenPowerMenu-*.apk` を選んでください。
+
+手元でビルドしたデバッグ版から配布版に切り替える場合、署名が異なるため上書きできません。アンインストールすると設定が消えるので、必要な設定を控えてから切り替えてください。
 
 Android 10 以降向けの試作版。ランチャーにはアイコンを表示しません。デジタル アシスタントから呼び出し、背景のタップか戻る操作で閉じます。背景を長押しすると設定が開きます。
 
@@ -49,6 +53,10 @@ Android 11 以降では、表示直前のステータスバーとナビゲーシ
 ## Windows でのビルド
 
 JDK 21 と PowerShell 7 を使用。環境変数 `ANDROID_HOME` に Android SDK のルートを設定し、Build Tools 35.0.0 と Android SDK Platform 35 をインストールして `./build.ps1` を実行します。ビルド時に前回のコンパイル結果を消去し、ボタンの表示・順序、配置、補間曲線、Root 操作の中止判定と権限確認結果の引き継ぎをテストします。テストでは実際の su や電源操作は実行しません。出力は out/TenPowerMenu.apk です。更新用のデバッグ署名鍵 .tools/debug.jks はローカルに保持してください。
+
+## ライセンス
+
+TenPowerMenu の独自コードは [MIT License](LICENSE) で公開しています。Google Material Icons には下記の Apache License 2.0 が適用されます。
 
 ## 参考
 

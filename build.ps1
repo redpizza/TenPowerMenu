@@ -28,6 +28,7 @@ foreach ($test in $tests) {
 Invoke-BuildTool jar cf out/code.jar -C out/compiled .
 Invoke-BuildTool java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --lib $jar --min-api 29 --output out out/code.jar
 Invoke-BuildTool jar uf out/base.apk -C out classes.dex
+Invoke-BuildTool jar uf out/base.apk LICENSE
 Invoke-BuildTool "$bt/zipalign.exe" -f 4 out/base.apk out/aligned.apk
 if (!(Test-Path .tools/debug.jks)) {
     Invoke-BuildTool keytool -genkeypair -keystore .tools/debug.jks -storepass android -keypass android -alias debug -dname CN=TenPowerMenu -keyalg RSA -validity 10000
