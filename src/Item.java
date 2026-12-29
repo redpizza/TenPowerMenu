@@ -12,7 +12,7 @@ enum Item {
 
     final String label;
     Item(String label) { this.label = label; }
-    boolean defaultEnabled() { return this != LOCKDOWN && this != BUGREPORT; }
+    boolean defaultEnabled() { return this != LOCKDOWN && this != BUGREPORT && this != LIGHT; }
     boolean requiresRoot() { return this == OFF || this == RESTART || this == LOCKDOWN || this == BUGREPORT; }
 
     static List<Item> order(String saved) {

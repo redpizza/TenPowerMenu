@@ -28,6 +28,7 @@ public final class ItemTest {
                 List<Item> defaults = new ArrayList<>(expected);
                 defaults.remove(BUGREPORT);
                 defaults.remove(LOCKDOWN);
+                defaults.remove(LIGHT);
                 if (!defaults.equals(visible(Item.order(""), root, flash, false, Item::defaultEnabled)))
                     throw new AssertionError("Incorrect initial buttons");
                 for (int mask = 0; mask < (1 << values().length); mask++) {
@@ -51,9 +52,9 @@ public final class ItemTest {
         if (!custom.equals(List.of(LIGHT, EMERGENCY, OFF, POWER, SCREENSHOT, RESTART, LOCKDOWN, BUGREPORT)))
             throw new AssertionError("Invalid or missing entries: " + custom);
         if (!visible(custom, true, true, false, Item::defaultEnabled)
-                .equals(List.of(LIGHT, EMERGENCY, OFF, SCREENSHOT, RESTART))
+                .equals(List.of(EMERGENCY, OFF, SCREENSHOT, RESTART))
                 || !visible(custom, false, true, true, Item::defaultEnabled)
-                .equals(List.of(SCREENSHOT, POWER, EMERGENCY, LIGHT)))
+                .equals(List.of(SCREENSHOT, POWER, EMERGENCY)))
             throw new AssertionError("Saved order lost");
         for (int mask = 0; mask < (1 << values().length); mask++) {
             int enabled = mask;
