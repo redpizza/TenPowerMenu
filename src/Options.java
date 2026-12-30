@@ -309,6 +309,9 @@ public final class Options extends Activity {
         link("電源ボタン長押しの設定", POWER_MENU_SETTINGS);
         note("「電源メニュー」や「画面の保存」を使う場合は、端末の「ユーザー補助」で TenPowerMenu を有効にしてください。", false);
         link("ユーザー補助の設定", Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        toggle("背景を長押しして設定を開く", prefs.longPressSettings())
+                .setOnCheckedChangeListener((button, on) -> prefs.longPressSettings(on));
+        note("オフにする前に、端末の「設定」→「アプリ」→「TenPowerMenu」→「アプリ内のその他の設定」から設定を開けることを確認してください。", false);
         note("画面表示", true);
         positionControls();
         toggle("メニュー表示中は両方のバーを隠す", prefs.hideBars())
@@ -360,6 +363,6 @@ public final class Options extends Activity {
             }
             note("「バグレポート」はタップで通常のレポート、長押しで完全なレポートを作成します。端末のログなどが含まれるため、共有先にご注意ください。", false);
         }
-        note("メニューの背景を長押しすると、この設定を開けます。緊急通報は緊急ダイヤルを開きます。非対応の端末では通常のダイヤルを開きます。自動発信はしません。", false);
+        note("緊急通報は緊急ダイヤルを開きます。非対応の端末では通常のダイヤルを開きます。自動発信はしません。", false);
     }
 }

@@ -62,7 +62,7 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         if (!preview) {
             shade.setOnClickListener(v -> back());
             shade.setOnLongClickListener(v -> {
-                if (!closing && !disposed && prompt == null) settings();
+                if (!closing && !disposed && prompt == null && prefs.longPressSettings()) settings();
                 return true;
             });
         }
