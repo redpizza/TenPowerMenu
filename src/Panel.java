@@ -61,6 +61,8 @@ final class Panel extends FrameLayout implements DisplayManager.DisplayListener 
         shade.setAlpha(0);
         if (!preview) {
             shade.setOnClickListener(v -> back());
+            // Consume disabled long presses silently so release won't dismiss the menu.
+            if (!prefs.longPressSettings()) shade.setHapticFeedbackEnabled(false);
             shade.setOnLongClickListener(v -> {
                 if (!closing && !disposed && prompt == null && prefs.longPressSettings()) settings();
                 return true;
